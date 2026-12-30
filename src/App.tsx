@@ -1,0 +1,183 @@
+import { useMemo, useState } from 'react'
+import { ActiveGameScreen } from './components/ActiveGameScreen'
+import { LobbyScreen } from './components/LobbyScreen'
+import { WrappedScreen } from './components/WrappedScreen'
+import { PLAYER_COLORS } from './lib/wordBank'
+import type { AudioClip, GamePhase, Player, RoundRecord } from './types/game'
+
+function getPairForTurn(players: Player[], turnIndex: number): {
+  speakerId: string
+  guesserId: string
+} {
+  if (players.length < 2) {
+    return { speakerId: players[0]?.id ?? '', guesserId: players[0]?.id ?? '' }
+  }
+  const speakerIdx = turnIndex % players.length
+  const cycle = Math.floor(turnIndex / players.length)
+  const step = (cycle % (players.length - 1)) + 1
+  const guesserIdx = (speakerIdx + step) % players.length
+  return {
+    speakerId: players[speakerIdx].id,
+    guesserId: players[guesserIdx].id,
+  }
+}
+
+export function App() {
+  const [players, setPlayers] = useState<Player[]>([])
+  const [phase, setPhase] = useState<GamePhase>('lobby')
+  const [rounds, setRounds] = useState<RoundRecord[]>([])
+  const [turnIndex, setTurnIndex] = useState(0)
+
+  const [overridePair, setOverridePair] = useState<{
+    speakerId: string
+    guesserId: string
+  } | null>(null)
+  const [secretWord, setSecretWord] = useState('')
+  const [originalClip, setOriginalClip] = useState<AudioClip | null>(null)
+  const [mimicClip, setMimicClip] = useState<AudioClip | null>(null)
+  const [reversedReplays, setReversedReplays] = useState(0)
+  const [finalReplays, setFinalReplays] = useState(0)
+
+  const currentPair = useMemo(() => {
+    if (overridePair) return overridePair
+    return getPairForTurn(players, turnIndex)
+  }, [overridePair, players, turnIndex])
+
+  const nextPair = useMemo(() => getPairForTurn(players, turnIndex + 1), [players, turnIndex])
+
+  const resetCurrentRoundDraft = () => {
+    setOverridePair(null)
+    setSecretWord('')
+    setOriginalClip(null)
+    setMimicClip(null)
+    setReversedReplays(0)
+    setFinalReplays(0)
+  }
+
+  const handleAddPlayer = (name: string) => {
+    const color = PLAYER_COLORS[players.length % PLAYER_COLORS.length]
+    const id = crypto.randomUUID ? crypto.randomUUID() : `p-${Date.now()}-${players.length}`
+    setPlayers((prev) => [...prev, { id, name, color, score: 0 }])
+  }
+
+  const handleRemovePlayer = (id: string) => {
+    setPlayers((prev) => prev.filter((p) => p.id !== id))
+  }
+
+  const handleStartGame = () => {
+    if (players.length < 2) return
+    setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
+    setRounds([])
+    setTurnIndex(0)
+    resetCurrentRoundDraft()
+    setPhase('record-original')
+  }
+
+  const handleMarkVerdict = (correct: boolean) => {
+    if (!originalClip || !mimicClip) return
+    const record: RoundRecord = {
+      id: crypto.randomUUID ? crypto.randomUUID() : `r-${Date.now()}`,
+      roundNumber: rounds.length + 1,
+      speakerId: currentPair.speakerId,
+      guesserId: currentPair.guesserId,
+      secretWord: secretWord.trim(),
+      originalClip,
+      mimicClip,
+      reversedReplays,
+      finalReplays,
+      correct,
+      completedAt: Date.now(),
+    }
+
+    setRounds((prev) => [...prev, record])
+    if (correct) {
+      setPlayers((prev) =>
+        prev.map((p) => (p.id === currentPair.guesserId ? { ...p, score: p.score + 1 } : p)),
+      )
+    }
+    setPhase('round-summary')
+  }
+
+  const handleNextRound = () => {
+    setTurnIndex((i) => i + 1)
+    resetCurrentRoundDraft()
+    setPhase('record-original')
+  }
+
+  const handleUpdateRoundWord = (roundId: string, word: string) => {
+    setRounds((prev) => prev.map((r) => (r.id === roundId ? { ...r, secretWord: word } : r)))
+  }
+
+  const handlePlayAgainSamePlayers = () => {
+    setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
+    setRounds([])
+    setTurnIndex(0)
+    resetCurrentRoundDraft()
+    setPhase('record-original')
+  }
+
+  const handleNewParty = () => {
+    setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
+    setRounds([])
+    setTurnIndex(0)
+    resetCurrentRoundDraft()
+    setPhase('lobby')
+  }
+
+  if (phase === 'lobby') {
+    return (
+      <LobbyScreen
+        players={players}
+        onAddPlayer={handleAddPlayer}
+        onRemovePlayer={handleRemovePlayer}
+        onStartGame={handleStartGame}
+      />
+    )
+  }
+
+  if (phase === 'wrapped') {
+    return (
+      <WrappedScreen
+        players={players}
+        rounds={rounds}
+        onUpdateRoundWord={handleUpdateRoundWord}
+        onPlayAgainSamePlayers={handlePlayAgainSamePlayers}
+        onNewParty={handleNewParty}
+      />
+    )
+  }
+
+  return (
+    <ActiveGameScreen
+      players={players}
+      rounds={rounds}
+      phase={phase}
+      roundNumber={phase === 'round-summary' ? rounds.length : rounds.length + 1}
+      speakerId={currentPair.speakerId}
+      guesserId={currentPair.guesserId}
+      nextPair={nextPair}
+      secretWord={secretWord}
+      originalClip={originalClip}
+      mimicClip={mimicClip}
+      reversedReplays={reversedReplays}
+      lastCompletedRound={rounds[rounds.length - 1] ?? null}
+      onChangePair={(sp, gu) => setOverridePair({ speakerId: sp, guesserId: gu })}
+      onChangeSecretWord={setSecretWord}
+      onOriginalRecorded={setOriginalClip}
+      onClearOriginal={() => setOriginalClip(null)}
+      onProceedToHandoff={() => setPhase('handoff')}
+      onGuesserReady={() => setPhase('record-mimic')}
+      onIncrementReversedReplay={() => setReversedReplays((c) => c + 1)}
+      onMimicRecorded={setMimicClip}
+      onClearMimic={() => setMimicClip(null)}
+      onProceedToGuess={() => setPhase('guess-verdict')}
+      onIncrementFinalReplay={() => setFinalReplays((c) => c + 1)}
+      onMarkVerdict={handleMarkVerdict}
+      onNextRound={handleNextRound}
+      onEndGame={() => setPhase('wrapped')}
+      onBackToLobby={handleNewParty}
+    />
+  )
+}
+
+export default App

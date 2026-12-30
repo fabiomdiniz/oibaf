@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T23:25:00Z",
+  "title": "Design System: Oibaf — Ink & Cel Matinee",
+  "extensions": {
+    "colorMeta": {
+      "cel-paper": {
+        "role": "neutral",
+        "displayName": "Cel Paper",
+        "canonical": "#F3E7CC",
+        "tonalRamp": [
+          "#2D2518",
+          "#4D4029",
+          "#725F3E",
+          "#9B8359",
+          "#C4AC7F",
+          "#E5D3AD",
+          "#F3E7CC",
+          "#FAF2DF"
+        ]
+      },
+      "glove-white": {
+        "role": "neutral",
+        "displayName": "Glove White",
+        "canonical": "#FAF6EC",
+        "tonalRamp": [
+          "#2B2924",
+          "#4A463E",
+          "#6F695E",
+          "#979082",
+          "#BEB7A8",
+          "#DFD9CB",
+          "#FAF6EC",
+          "#FFFDF7"
+        ]
+      },
+      "india-ink": {
+        "role": "neutral",
+        "displayName": "India Ink",
+        "canonical": "#15141A",
+        "tonalRamp": [
+          "#0B0A0E",
+          "#15141A",
+          "#2A2833",
+          "#464352",
+          "#676376",
+          "#918D9F",
+          "#C2BFC9",
+          "#EBE9EF"
+        ]
+      },
+      "captain-cobalt": {
+        "role": "primary",
+        "displayName": "Captain Cobalt",
+        "canonical": "#1F6DB2",
+        "tonalRamp": [
+          "#0A2640",
+          "#113F69",
+          "#185A94",
+          "#1F6DB2",
+          "#3B88CB",
+          "#6BAADF",
+          "#A6CEF0",
+          "#EAF4FF"
+        ]
+      },
+      "sweater-crimson": {
+        "role": "secondary",
+        "displayName": "Sweater Crimson",
+        "canonical": "#C9352B",
+        "tonalRamp": [
+          "#45110D",
+          "#6F1B15",
+          "#9B251D",
+          "#C9352B",
+          "#E0544A",
+          "#EE827A",
+          "#F8B6B1",
+          "#FDE4E1"
+        ]
+      },
+      "brass-cuff": {
+        "role": "secondary",
+        "displayName": "Brass Cuff Gold",
+        "canonical": "#E5B83B",
+        "tonalRamp": [
+          "#3B2E08",
+          "#654E0E",
+          "#967315",
+          "#C4971D",
+          "#E5B83B",
+          "#EFC756",
+          "#F7DC8C",
+          "#FFF5D6"
+        ]
+      },
+      "turf-green": {
+        "role": "tertiary",
+        "displayName": "Riverbank Turf Green",
+        "canonical": "#2E7D3E",
+        "tonalRamp": [
+          "#0E2B14",
+          "#184722",
+          "#246632",
+          "#2E7D3E",
+          "#469957",
+          "#73BA81",
+          "#ADDBB6",
+          "#E1FCE6"
+        ]
+      },
+      "navy-reel": {
+        "role": "tertiary",
+        "displayName": "Trouser Navy Reel",
+        "canonical": "#1A2238",
+        "tonalRamp": [
+          "#0B0F1A",
+          "#1A2238",
+          "#2B385C",
+          "#3E4C73",
+          "#5B6D9A",
+          "#8697BF",
+          "#B8C4E0",
+          "#E5EAF5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display (Bungee)",
+        "purpose": "Brand crest and Wrapped headline title cards."
+      },
+      "headline": {
+        "displayName": "Headline (Bungee)",
+        "purpose": "Turn banners, revealed words, and primary buttons."
+      },
+      "body": {
+        "displayName": "Body (Plus Jakarta Sans)",
+        "purpose": "Instructions, inputs, and player names."
+      },
+      "label": {
+        "displayName": "Label (Plus Jakarta Sans)",
+        "purpose": "Compact pills, badges, and field labels."
+      },
+      "reel-mono": {
+        "displayName": "Reel Mono (JetBrains Mono)",
+        "purpose": "Audio timers, round numbers, and point counts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "cel-lift",
+        "value": "4px 4px 0 #15141A",
+        "purpose": "Default print-block offset on cards, banners, and primary buttons."
+      },
+      {
+        "name": "cel-hover",
+        "value": "5px 5px 0 #15141A",
+        "purpose": "Upward hover lift paired with translate(-1px, -1px)."
+      },
+      {
+        "name": "cel-press",
+        "value": "1px 1px 0 #15141A",
+        "purpose": "Compressed active state paired with translate(3px, 3px)."
+      },
+      {
+        "name": "cel-chip",
+        "value": "2.5px 2.5px 0 #15141A",
+        "purpose": "Small chips, badges, and avatar coins."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press-snap",
+        "value": "110ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Mechanical cartoon lever depression on button press."
+      },
+      {
+        "name": "cel-pop-in",
+        "value": "340ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Single authored phase and Wrapped slide entrance."
+      },
+      {
+        "name": "rec-pulse",
+        "value": "1300ms cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        "purpose": "Concentric crimson pulse during live mic capture."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "390px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Captain Turn Banner",
+      "kind": "nav",
+      "refersTo": "cel-banner",
+      "description": "Cobalt turn header finished with double brass cuff stripes.",
+      "html": "<div class=\"ds-banner\"><div class=\"ds-banner-top\"><div><div class=\"ds-banner-h\">FABIO'S TURN</div><div class=\"ds-banner-sub\">Keep it secret from Carla!</div></div><span class=\"ds-rbadge\">R1</span></div><div class=\"ds-cuff\"></div></div>",
+      "css": ".ds-banner { background:#1F6DB2; color:#FAF6EC; border:3px solid #15141A; border-radius:16px; box-shadow:4px 4px 0 #15141A; overflow:hidden; font-family:'Plus Jakarta Sans',sans-serif; } .ds-banner-top { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; } .ds-banner-h { font-family:'Bungee',sans-serif; font-size:20px; line-height:1.1; } .ds-banner-sub { font-size:12px; font-weight:700; color:#DCEEFF; margin-top:3px; } .ds-rbadge { background:#E5B83B; color:#15141A; border:2px solid #15141A; border-radius:8px; padding:4px 9px; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; box-shadow:2px 2px 0 #15141A; } .ds-cuff { height:10px; background:linear-gradient(180deg,#15141A 0 2px,#E5B83B 2px 5px,#15141A 5px 7px,#E5B83B 7px 10px); }"
+    },
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-width Riverbank Turf Green progression and scoring CTA.",
+      "html": "<button class=\"ds-btn-primary\">PASS TO CARLA →</button>",
+      "css": ".ds-btn-primary { width:100%; background:#2E7D3E; color:#FAF6EC; border:3px solid #15141A; border-radius:16px; padding:16px 24px; font-family:'Bungee',sans-serif; font-size:17px; box-shadow:4px 4px 0 #15141A; cursor:pointer; transition:transform 110ms ease,box-shadow 110ms ease; } .ds-btn-primary:hover { transform:translate(-1px,-1px); box-shadow:5px 5px 0 #15141A; background:#359148; } .ds-btn-primary:active { transform:translate(3px,3px); box-shadow:1px 1px 0 #15141A; } .ds-btn-primary:focus-visible { outline:3px solid #1F6DB2; outline-offset:2px; }"
+    },
+    {
+      "name": "Tactile Record Button",
+      "kind": "button",
+      "refersTo": "button-record",
+      "description": "Oversized circular Sweater Crimson microphone capture button.",
+      "html": "<button class=\"ds-btn-rec\" aria-label=\"Record\"><svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/></svg></button>",
+      "css": ".ds-btn-rec { width:84px; height:84px; border-radius:9999px; background:#C9352B; color:#FAF6EC; border:3px solid #15141A; box-shadow:4px 4px 0 #15141A; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:transform 110ms ease,box-shadow 110ms ease; } .ds-btn-rec:hover { transform:translate(-1px,-1px); box-shadow:5px 5px 0 #15141A; background:#D93D32; } .ds-btn-rec:active { transform:translate(3px,3px); box-shadow:1px 1px 0 #15141A; }"
+    },
+    {
+      "name": "Reverse Playback Button",
+      "kind": "button",
+      "refersTo": "button-reverse",
+      "description": "Captain Cobalt control triggering reversed audio playback.",
+      "html": "<button class=\"ds-btn-rev\">◀◀ Play Reversed</button>",
+      "css": ".ds-btn-rev { background:#1F6DB2; color:#FAF6EC; border:2.5px solid #15141A; border-radius:12px; padding:12px 18px; font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:14px; box-shadow:2.5px 2.5px 0 #15141A; cursor:pointer; } .ds-btn-rev:hover { background:#247BC7; } .ds-btn-rev:active { transform:translate(2px,2px); box-shadow:0.5px 0.5px 0 #15141A; }"
+    },
+    {
+      "name": "Voice Reel Monitor",
+      "kind": "custom",
+      "refersTo": "voice-reel",
+      "description": "Recessed Trouser Navy audio waveform strip with forward crimson and reverse brass sweeps.",
+      "html": "<div class=\"ds-reel\"><div class=\"ds-reel-head\"><span>VOICE REEL</span><span>00:02.4</span></div><div class=\"ds-bars\"><span style=\"height:35%\"></span><span class=\"ds-hot\" style=\"height:72%\"></span><span class=\"ds-hot\" style=\"height:94%\"></span><span class=\"ds-hot\" style=\"height:58%\"></span><span class=\"ds-gold\" style=\"height:84%\"></span><span class=\"ds-gold\" style=\"height:46%\"></span></div></div>",
+      "css": ".ds-reel { background:#1A2238; border:3px solid #15141A; border-radius:14px; padding:12px 14px; color:#FAF6EC; } .ds-reel-head { display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:#E5B83B; margin-bottom:8px; } .ds-bars { display:flex; align-items:center; gap:5px; height:44px; } .ds-bars span { flex:1; border-radius:999px; background:#3E4C73; border:1px solid #0E1322; } .ds-bars .ds-hot { background:#C9352B; } .ds-bars .ds-gold { background:#E5B83B; }"
+    },
+    {
+      "name": "Inked Text Input",
+      "kind": "input",
+      "refersTo": "cel-card",
+      "description": "High-contrast Glove Bright input with India Ink frame.",
+      "html": "<input class=\"ds-input\" placeholder=\"Enter player name...\" />",
+      "css": ".ds-input { width:100%; background:#FFFDF7; color:#15141A; border:2.5px solid #15141A; border-radius:12px; padding:12px 14px; font-family:'Plus Jakarta Sans',sans-serif; font-size:15px; font-weight:700; } .ds-input:focus { outline:none; border-color:#1F6DB2; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Ink & Cel Matinee",
+    "overview": "Oibaf draws its visual world from 1920s hand-inked animation cels painted over sunlit gouache backgrounds—bold black ink outlines, crisp print-block offset shadows, warm aged parchment, and a classic nautical cartoon palette of Captain Cobalt, Sweater Crimson, Brass Cuff Gold, and Riverbank Turf Green. The system is built for a single smartphone passed hand-to-hand in a lively room: every turn state, audio reel, and scoring button reads in under a second without sacrificing vintage cartoon charm.\n\nWe explicitly refuse generic dark-mode neon party app templates, frosted-glass blur layers, thin hairline ghost buttons, and muted gray-on-gray states. Every surface looks hand-inked, high-contrast, and physically pressable.",
+    "keyCharacteristics": [
+      "Sunlit cel parchment ground with soft radial warmth framing crisp white-glove cards.",
+      "Heavy 2.5px–3px India ink outlines paired with solid print-block offset shadows (4px 4px 0 #15141A) that physically compress on press.",
+      "Captain Cobalt turn banners trimmed with double Brass Gold cuff stripes separating header identity from the active control stage.",
+      "Deep Trouser-Navy audio reel wells whose live waveform bars sweep forward in crimson and backward (right-to-left) in brass gold during reversed playback.",
+      "Full-bleed Technicolor story slides for the end-of-game Oibaf Wrapped recap."
+    ],
+    "rules": [
+      {
+        "name": "The One-Job Pigment Rule",
+        "body": "Crimson always means record, stop, or missed; Cobalt means turn identity or reverse playback; Turf Green means advance or point scored; Brass Gold marks measurements, cuff trim, and rewind progress. Never swap pigment jobs between screens.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-On-Paper Contrast Rule",
+        "body": "Never lower opacity below 0.85 on disabled controls; swap to muted parchment (#DFD0B1) with dark sepia ink (#3F3832) so labels remain effortlessly legible in dim pub or living-room light.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep heavy 2.5px–3px #15141A outlines and crisp zero-blur ink offset shadows on every interactive card and button.",
+      "Do reverse waveform playhead direction (right-to-left in #E5B83B) whenever reversed audio is playing so direction is visible at a glance.",
+      "Do keep the Captain's double Brass Gold cuff trim (cuff-trim) exclusively on primary banners and Wrapped headers so it remains a signature motif.",
+      "Do preserve zero-typing verdict buttons (\"Missed (0)\" and \"Got It! (+1)\") so pass-and-play rounds stay instant."
+    ],
+    "donts": [
+      "Don't introduce dark-mode neon backgrounds, soft blurred drop shadows, or translucent frosted glass anywhere in the system.",
+      "Don't name or reference copyrighted cartoon characters in copy or labels—let the 1920s ink-and-cel palette and craft carry the theme alone.",
+      "Don't dilute disabled buttons with low opacity (<0.85) or gray text on parchment; always use darkened parchment with #3F3832 ink text.",
+      "Don't nest bordered .cel-card boxes inside other .cel-card boxes; use recessed .cel-reel wells or #FFFDF7 row tiles inside cards instead."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "7df1da77e42b8a1c28c0aa1804bc9566767a0334360ec66f5a0bd5e767e75d09"
+  }
+}
