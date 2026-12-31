@@ -30,7 +30,7 @@
 
 ## AI Prompt Categories
 
-The orange **IDEA** key pulls prompts from `/api/prompts` (Vercel Serverless Function powered by **Gemini 2.5 Flash** via the Vercel AI SDK) with client-side batch prefetching and session deduplication, plus a built-in curated offline fallback bank:
+The orange **IDEA** key pulls prompts from `/api/prompts` (Vercel Serverless Function powered by **Gemini 3.5 Flash Lite** via the Vercel AI SDK) with client-side batch prefetching and session deduplication, plus a built-in curated offline fallback bank:
 
 - `Brazilian Celebrity` (e.g., *Hebe Camargo*, *Silvio Santos*, *Ivete Sangalo*)
 - `[pt-br] Phrase with 3 words`
@@ -60,6 +60,6 @@ To test `/api/prompts` locally alongside Vite, run `vercel dev` with `GOOGLE_GEN
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4
-- **3D Cassette Deck:** Three.js (`CassetteDeck3D`) with dynamic `<canvas>` K7 labels, spinning 6-tooth hubs, tape-pack transfer, and 180° Side A/B flip
+- **3D Walkman Deck:** Three.js (`WalkmanDeck3D`) rendering the full Sony Walkman TPS-L2 with depressing 3D top buttons, hinged acrylic door, dynamic `<canvas>` K7 labels, spinning 6-tooth hubs, tape-pack transfer, and 180° mid-air Side A/B flip
 - **Audio:** Browser `MediaRecorder` + Web Audio API buffer reversal, live VU metering, synthesized mechanical Walkman switch SFX, and 16-bit PCM WAV export
-- **AI Endpoint:** Vercel Serverless Function (`api/prompts.ts`) with `ai`, `@ai-sdk/google` (`gemini-2.5-flash`), and `zod`
+- **AI Endpoint:** Vercel Serverless Function (`api/prompts.ts`) with `ai`, `@ai-sdk/google` (`gemini-3.5-flash-lite`), and `zod`

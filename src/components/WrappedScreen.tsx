@@ -35,8 +35,12 @@ import {
   computeWrappedAwards,
 } from '../lib/wrappedStats'
 import type { Player, RoundRecord, WrappedAward } from '../types/game'
-import { CassetteDeck3D, type CassetteTransport } from './CassetteDeck3D'
 import { PlayerAvatar } from './PlayerAvatar'
+import {
+  WalkmanDeck3D,
+  type WalkmanActionEvent,
+  type WalkmanTransport,
+} from './WalkmanDeck3D'
 import { WaveformBars } from './WaveformBars'
 
 interface WrappedScreenProps {
@@ -91,6 +95,13 @@ export function WrappedScreen({
   const [playingMixtape, setPlayingMixtape] = useState(false)
   const [copied, setCopied] = useState(false)
   const [expandedMimicIds, setExpandedMimicIds] = useState<Record<string, boolean>>({})
+  const [actionEvent, setActionEvent] = useState<WalkmanActionEvent>(null)
+  const [actionNonce, setActionNonce] = useState(0)
+
+  const triggerWalkman = (ev: WalkmanActionEvent) => {
+    setActionEvent(ev)
+    setActionNonce((n) => n + 1)
+  }
 
   const mixtapeAbortRef = useRef(false)
 
@@ -245,7 +256,7 @@ export function WrappedScreen({
   const topScore = stats[0]?.player.score ?? 0
   const winners = stats.filter((s) => s.player.score === topScore)
 
-  const deckTransport: CassetteTransport =
+  const deckTransport: WalkmanTransport =
     audioState?.track === 'final' ||
     (audioState?.track === 'pair' && audioState.stage === 'second')
       ? 'playing-reverse'
@@ -341,14 +352,21 @@ export function WrappedScreen({
                   OIBAF WRAPPED
                 </h1>
 
-                <CassetteDeck3D
+                <WalkmanDeck3D
                   transport="playing-reverse"
                   side="A"
                   progress={0.45}
+                  vuLevel={0.62}
                   labelTitle="Oibaf Wrapped"
                   labelSubtitle={`${rounds.length} TRACKS • ${accuracyPct}%`}
                   accentColor="#F25C22"
-                  heightClass="h-48"
+                  actionEvent={actionEvent}
+                  actionNonce={actionNonce}
+                  onManualFlip={() => {
+                    playMechClick('eject')
+                    triggerWalkman('flip')
+                  }}
+                  heightClass="h-56"
                 />
 
                 <div className="grid grid-cols-3 gap-2">
@@ -464,14 +482,21 @@ export function WrappedScreen({
               <div className="space-y-3.5">
                 <h1 className="font-display text-3xl font-bold uppercase">REPLAY</h1>
 
-                <CassetteDeck3D
+                <WalkmanDeck3D
                   transport={deckTransport}
                   side={deckSide}
                   progress={deckProgress}
+                  vuLevel={audioState ? 0.65 : 0}
                   labelTitle={featuredRound.secretWord || `Track #${featuredRound.roundNumber}`}
                   labelSubtitle={`${getPlayer(featuredRound.speakerId)?.name} -> ${getPlayer(featuredRound.guesserId)?.name}`}
                   accentColor="#22A055"
-                  heightClass="h-44"
+                  actionEvent={actionEvent}
+                  actionNonce={actionNonce}
+                  onManualFlip={() => {
+                    playMechClick('eject')
+                    triggerWalkman('flip')
+                  }}
+                  heightClass="h-52"
                 />
 
                 <button
@@ -578,10 +603,11 @@ export function WrappedScreen({
         </header>
 
         <div className="mb-3">
-          <CassetteDeck3D
+          <WalkmanDeck3D
             transport={deckTransport}
             side={deckSide}
             progress={deckProgress}
+            vuLevel={audioState ? 0.65 : 0}
             labelTitle={activeRound?.secretWord || 'Oibaf Mixtape'}
             labelSubtitle={
               activeRound
@@ -589,7 +615,13 @@ export function WrappedScreen({
                 : 'OIBAF'
             }
             accentColor={deckSide === 'B' ? '#F25C22' : '#1F4E8C'}
-            heightClass="h-44"
+            actionEvent={actionEvent}
+            actionNonce={actionNonce}
+            onManualFlip={() => {
+              playMechClick('eject')
+              triggerWalkman('flip')
+            }}
+            heightClass="h-52"
           />
         </div>
 

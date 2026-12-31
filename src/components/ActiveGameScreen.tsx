@@ -36,9 +36,13 @@ import {
 } from '../lib/categories'
 import { isMechSfxMuted, playMechClick, setMechSfxMuted } from '../lib/mechSfx'
 import type { AudioClip, GamePhase, Player, RoundRecord } from '../types/game'
-import { CassetteDeck3D, type CassetteTransport } from './CassetteDeck3D'
 import { LedVuMeter } from './LedVuMeter'
 import { PlayerAvatar } from './PlayerAvatar'
+import {
+  WalkmanDeck3D,
+  type WalkmanActionEvent,
+  type WalkmanTransport,
+} from './WalkmanDeck3D'
 
 interface ActiveGameScreenProps {
   players: Player[]
@@ -127,6 +131,10 @@ export function ActiveGameScreen({
   const [sfxMuted, setSfxMutedState] = useState(() => isMechSfxMuted())
   const [loadingIdea, setLoadingIdea] = useState(false)
 
+  // Live 3D Walkman choreography event trigger
+  const [actionEvent, setActionEvent] = useState<WalkmanActionEvent>(null)
+  const [actionNonce, setActionNonce] = useState(0)
+
   const [isRecording, setIsRecording] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [elapsedMs, setElapsedMs] = useState(0)
@@ -134,6 +142,11 @@ export function ActiveGameScreen({
   const [recError, setRecError] = useState<string | null>(null)
   const recSessionRef = useRef<RecordingSession | null>(null)
   const mountedRef = useRef(true)
+
+  const triggerWalkman = (ev: WalkmanActionEvent) => {
+    setActionEvent(ev)
+    setActionNonce((n) => n + 1)
+  }
 
   const speaker = players.find((p) => p.id === speakerId) ?? players[0]
   const guesser = players.find((p) => p.id === guesserId) ?? players[1]
@@ -173,6 +186,7 @@ export function ActiveGameScreen({
   const handleGenerateIdea = async () => {
     if (loadingIdea) return
     playMechClick('press')
+    triggerWalkman('hotline')
     setLoadingIdea(true)
     try {
       const { prompt } = await getNextCategoryPrompt(category)
@@ -358,11 +372,13 @@ export function ActiveGameScreen({
   const cassetteSide: 'A' | 'B' =
     phase === 'record-original'
       ? 'A'
-      : phase === 'round-summary' && beforeAfterStage === 'first'
+      : phase === 'guess-verdict' && (playingSlot === 'original' || beforeAfterStage === 'first')
         ? 'A'
-        : 'B'
+        : phase === 'round-summary' && beforeAfterStage === 'first'
+          ? 'A'
+          : 'B'
 
-  const cassetteTransport: CassetteTransport = isRecording
+  const cassetteTransport: WalkmanTransport = isRecording
     ? 'recording'
     : playingSlot === 'original-reversed' ||
         playingSlot === 'final-reversed' ||
@@ -547,16 +563,23 @@ export function ActiveGameScreen({
           </div>
         )}
 
-        {/* LIVE 3D THREE.JS K7 CASSETTE BAY */}
+        {/* FULL REACTIVE 3D WALKMAN TPS-L2 */}
         <div className="mb-2.5">
-          <CassetteDeck3D
+          <WalkmanDeck3D
             transport={cassetteTransport}
             side={cassetteSide}
             progress={activeProgress}
+            vuLevel={vuLevel}
             labelTitle={cassetteLabelTitle}
             labelSubtitle={cassetteLabelSubtitle}
             accentColor={cassetteAccent}
-            heightClass="h-44 sm:h-48"
+            actionEvent={actionEvent}
+            actionNonce={actionNonce}
+            onManualFlip={() => {
+              playMechClick('eject')
+              triggerWalkman('flip')
+            }}
+            heightClass="h-56 sm:h-60"
           />
         </div>
 
@@ -795,7 +818,7 @@ export function ActiveGameScreen({
             </>
           )}
 
-          {/* PHASE 2: HANDOFF */}
+          {/* PHASE 2: HANDOFF (3D DOOR OPENS & FLIPS K7 TO SIDE B!) */}
           {phase === 'handoff' && (
             <div className="machined-slate space-y-4 rounded-2xl p-4 text-center">
               <div className="flex flex-col items-center gap-2">
@@ -1057,6 +1080,7 @@ export function ActiveGameScreen({
                   onClick={() => {
                     playMechClick('stop')
                     stopAllPlayback()
+                    triggerWalkman('miss')
                     onMarkVerdict(false)
                   }}
                   className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#E03131] py-3.5 font-display text-sm font-bold text-white uppercase"
@@ -1069,6 +1093,7 @@ export function ActiveGameScreen({
                   onClick={() => {
                     playMechClick('press')
                     stopAllPlayback()
+                    triggerWalkman('win')
                     onMarkVerdict(true)
                   }}
                   className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#22A055] py-3.5 font-display text-sm font-bold text-white uppercase"
@@ -1145,6 +1170,7 @@ export function ActiveGameScreen({
                   onClick={() => {
                     playMechClick('eject')
                     stopAllPlayback()
+                    triggerWalkman('eject-swap')
                     onNextRound()
                   }}
                   className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#22A055] px-4 py-3.5 font-display text-sm font-bold tracking-wider text-white uppercase"

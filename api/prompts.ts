@@ -95,7 +95,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
 
   try {
     const { output } = await generateText({
-      model: google('gemini-2.5-flash'),
+      model: google('gemini-3.5-flash-lite'),
       output: Output.object({ schema: OutputSchema }),
       temperature: 1.0,
       prompt: `You are generating voice-recording prompts for a reverse-audio party game called Oibaf.

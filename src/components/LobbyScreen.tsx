@@ -3,8 +3,8 @@ import { Play, Plus, X } from 'lucide-react'
 import { PROMPT_CATEGORIES, type CategoryId } from '../lib/categories'
 import { playMechClick } from '../lib/mechSfx'
 import type { Player } from '../types/game'
-import { CassetteDeck3D } from './CassetteDeck3D'
 import { PlayerAvatar } from './PlayerAvatar'
+import { WalkmanDeck3D, type WalkmanActionEvent } from './WalkmanDeck3D'
 
 interface LobbyScreenProps {
   players: Player[]
@@ -25,6 +25,13 @@ export function LobbyScreen({
 }: LobbyScreenProps) {
   const [nameInput, setNameInput] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [actionEvent, setActionEvent] = useState<WalkmanActionEvent>(null)
+  const [actionNonce, setActionNonce] = useState(0)
+
+  const triggerWalkman = (ev: WalkmanActionEvent) => {
+    setActionEvent(ev)
+    setActionNonce((n) => n + 1)
+  }
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -40,6 +47,7 @@ export function LobbyScreen({
     }
     playMechClick('press')
     onAddPlayer(trimmed)
+    triggerWalkman('hotline')
     setNameInput('')
     setError(null)
   }
@@ -48,7 +56,7 @@ export function LobbyScreen({
   const activeCategory = PROMPT_CATEGORIES.find((c) => c.id === category) ?? PROMPT_CATEGORIES[0]
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-3 py-5 sm:px-5 sm:py-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-3 py-4 sm:px-5 sm:py-6">
       <div className="walkman-shell animate-deck-in relative overflow-hidden rounded-[26px] p-3.5 sm:p-4">
         <span className="screw-head absolute top-3 left-3" aria-hidden="true" />
         <span className="screw-head absolute top-3 right-3" aria-hidden="true" />
@@ -82,16 +90,22 @@ export function LobbyScreen({
           </div>
         </header>
 
-        {/* Interactive 3D Three.js K7 Cassette */}
+        {/* Full Interactive 3D Walkman TPS-L2 */}
         <div className="mb-3">
-          <CassetteDeck3D
+          <WalkmanDeck3D
             transport="idle"
             side="A"
-            progress={0.28}
+            progress={0.3}
             labelTitle={players.length > 0 ? players.map((p) => p.name).join(' & ') : 'Oibaf K7'}
             labelSubtitle={activeCategory.shortLabel}
             accentColor="#1F4E8C"
-            heightClass="h-44 sm:h-48"
+            actionEvent={actionEvent}
+            actionNonce={actionNonce}
+            onManualFlip={() => {
+              playMechClick('eject')
+              triggerWalkman('flip')
+            }}
+            heightClass="h-56 sm:h-60"
           />
         </div>
 
@@ -167,7 +181,6 @@ export function LobbyScreen({
             )}
           </div>
 
-          {/* Prompt Category Selector */}
           <div className="border-t border-[#1C2B4B]/25 pt-2.5">
             <label
               htmlFor="lobby-category-select"
@@ -181,6 +194,7 @@ export function LobbyScreen({
               onChange={(e) => {
                 playMechClick('press')
                 onSelectCategory(e.target.value as CategoryId)
+                triggerWalkman('eject-swap')
               }}
               className="w-full cursor-pointer rounded-lg border-[1.5px] border-[#1C2B4B] bg-[#FFFDF8] px-3 py-2 text-sm font-semibold text-[#162032] focus:border-[#F25C22] focus:outline-none"
             >
@@ -193,7 +207,6 @@ export function LobbyScreen({
           </div>
         </section>
 
-        {/* HOT LINE Orange Start Key */}
         <button
           type="button"
           onClick={() => {
