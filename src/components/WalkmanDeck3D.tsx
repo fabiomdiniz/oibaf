@@ -1353,9 +1353,9 @@ export function WalkmanDeck3D({
       />
 
       {/* Minimal live transport LED indicator */}
-      <div className="pointer-events-none absolute top-2.5 left-3 z-20 flex items-center gap-2 font-mono text-xs font-bold tracking-wider uppercase sm:text-sm">
+      <div className="pointer-events-none absolute top-1.5 left-2.5 z-20 flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-wider uppercase sm:top-2 sm:left-3 sm:text-xs">
         <span
-          className={`h-2.5 w-2.5 rounded-full ${
+          className={`h-2 w-2 rounded-full ${
             transport === 'recording'
               ? 'bg-[#E03131] shadow-[0_0_8px_#E03131]'
               : transport === 'playing-reverse'
@@ -1382,9 +1382,9 @@ export function WalkmanDeck3D({
           type="button"
           onClick={onManualFlip}
           title="Open Walkman door & flip K7"
-          className="absolute top-2 right-2.5 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-[#0B0F18]/80 px-2.5 py-1 font-mono text-xs font-bold text-[#E2E8F0] transition-colors hover:border-[#F25C22] hover:text-white sm:text-sm"
+          className="absolute top-1.5 right-2 z-20 inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/20 bg-[#0B0F18]/80 px-2 py-0.5 font-mono text-[11px] font-bold text-[#E2E8F0] transition-colors hover:border-[#F25C22] hover:text-white sm:top-2 sm:right-2.5 sm:px-2.5 sm:py-1 sm:text-xs"
         >
-          <Rotate3d className="h-3.5 w-3.5 text-[#F25C22] sm:h-4 sm:w-4" />
+          <Rotate3d className="h-3.5 w-3.5 text-[#F25C22]" />
           FLIP
         </button>
       )}

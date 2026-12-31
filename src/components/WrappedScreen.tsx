@@ -372,12 +372,12 @@ export function WrappedScreen({
             className="animate-deck-in flex min-h-0 flex-1 flex-col justify-center py-1"
           >
             {slideIdx === 0 && (
-              <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
-                <h1 className="shrink-0 text-center font-display text-4xl leading-none font-bold uppercase sm:text-5xl lg:text-6xl">
+              <div className="flex min-h-0 flex-1 flex-col justify-between gap-3 sm:gap-4">
+                <h1 className="shrink-0 text-center font-display text-4xl leading-none font-bold uppercase sm:text-6xl">
                   OIBAF WRAPPED
                 </h1>
 
-                <div className="flex min-h-[180px] flex-1 flex-col">
+                <div className="h-[26dvh] min-h-[145px] max-h-[225px] shrink-0 sm:h-[30dvh] sm:max-h-[260px]">
                   <WalkmanDeck3D
                     transport="playing-reverse"
                     side="A"
@@ -395,33 +395,33 @@ export function WrappedScreen({
                       playMechClick('eject')
                       triggerWalkman('flip')
                     }}
-                    heightClass="h-full min-h-[180px] flex-1"
+                    heightClass="h-full w-full"
                   />
                 </div>
 
-                <div className="grid shrink-0 grid-cols-3 gap-2.5 sm:gap-3">
-                  <div className="machined-slate rounded-xl p-3 text-center sm:p-4">
-                    <div className="font-display text-3xl font-bold text-[#F25C22] tabular-nums sm:text-5xl">
-                      {rounds.length}
-                    </div>
-                    <div className="mt-0.5 font-mono text-xs font-bold text-[#CBD5E1] sm:text-sm">
+                <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-4">
+                  <div className="machined-slate flex items-center justify-between rounded-xl px-5 py-3 sm:flex-col sm:justify-center sm:p-5 sm:text-center">
+                    <div className="font-mono text-base font-bold tracking-wider text-[#CBD5E1] sm:order-2 sm:mt-1 sm:text-base">
                       TRACKS
                     </div>
-                  </div>
-                  <div className="machined-slate rounded-xl p-3 text-center sm:p-4">
-                    <div className="font-display text-3xl font-bold text-[#22C55E] tabular-nums sm:text-5xl">
-                      {accuracyPct}%
+                    <div className="font-display text-5xl leading-none font-bold text-[#F25C22] tabular-nums sm:order-1 sm:text-6xl">
+                      {rounds.length}
                     </div>
-                    <div className="mt-0.5 font-mono text-xs font-bold text-[#CBD5E1] sm:text-sm">
+                  </div>
+                  <div className="machined-slate flex items-center justify-between rounded-xl px-5 py-3 sm:flex-col sm:justify-center sm:p-5 sm:text-center">
+                    <div className="font-mono text-base font-bold tracking-wider text-[#CBD5E1] sm:order-2 sm:mt-1 sm:text-base">
                       RIGHT
                     </div>
-                  </div>
-                  <div className="machined-slate rounded-xl p-3 text-center sm:p-4">
-                    <div className="font-display text-3xl font-bold text-[#60A5FA] tabular-nums sm:text-5xl">
-                      {Math.max(1, Math.round(totalAudioSec))}s
+                    <div className="font-display text-5xl leading-none font-bold text-[#22C55E] tabular-nums sm:order-1 sm:text-6xl">
+                      {accuracyPct}%
                     </div>
-                    <div className="mt-0.5 font-mono text-xs font-bold text-[#CBD5E1] sm:text-sm">
+                  </div>
+                  <div className="machined-slate flex items-center justify-between rounded-xl px-5 py-3 sm:flex-col sm:justify-center sm:p-5 sm:text-center">
+                    <div className="font-mono text-base font-bold tracking-wider text-[#CBD5E1] sm:order-2 sm:mt-1 sm:text-base">
                       AUDIO
+                    </div>
+                    <div className="font-display text-5xl leading-none font-bold text-[#60A5FA] tabular-nums sm:order-1 sm:text-6xl">
+                      {Math.max(1, Math.round(totalAudioSec))}s
                     </div>
                   </div>
                 </div>
@@ -517,12 +517,12 @@ export function WrappedScreen({
             )}
 
             {slideIdx === 3 && featuredRound && (
-              <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
-                <h1 className="shrink-0 text-center font-display text-4xl font-bold uppercase sm:text-5xl">
+              <div className="flex min-h-0 flex-1 flex-col justify-between gap-3 sm:gap-4">
+                <h1 className="shrink-0 text-center font-display text-4xl font-bold uppercase sm:text-6xl">
                   REPLAY
                 </h1>
 
-                <div className="flex min-h-[180px] flex-1 flex-col">
+                <div className="h-[26dvh] min-h-[145px] max-h-[225px] shrink-0 sm:h-[30dvh] sm:max-h-[260px]">
                   <WalkmanDeck3D
                     transport={deckTransport}
                     side={deckSide}
@@ -540,23 +540,23 @@ export function WrappedScreen({
                       playMechClick('eject')
                       triggerWalkman('flip')
                     }}
-                    heightClass="h-full min-h-[180px] flex-1"
+                    heightClass="h-full w-full"
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={() => playRoundPair(featuredRound)}
-                  className="piano-key flex w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 bg-[#F25C22] py-4 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-5 sm:text-xl"
+                  className="piano-key flex min-h-[76px] w-full flex-1 cursor-pointer items-center justify-center gap-3 bg-[#F25C22] py-5 font-display text-2xl font-bold tracking-wider text-white uppercase sm:text-3xl"
                 >
                   {audioState?.roundId === featuredRound.id && audioState.track === 'pair' ? (
                     <>
-                      <Square className="h-5 w-5 fill-current" />
+                      <Square className="h-6 w-6 fill-current" />
                       STOP
                     </>
                   ) : (
                     <>
-                      <Play className="h-5 w-5 fill-current" />
+                      <Play className="h-6 w-6 fill-current" />
                       PLAY ORIGINAL → FINAL
                     </>
                   )}
@@ -693,7 +693,7 @@ export function WrappedScreen({
                 playMechClick('eject')
                 triggerWalkman('flip')
               }}
-              heightClass="h-[clamp(210px,30dvh,280px)] sm:h-72 lg:h-80"
+              heightClass="h-[clamp(140px,22dvh,185px)] sm:h-52 lg:h-56"
             />
 
             <div className="grid grid-cols-3 gap-2.5">

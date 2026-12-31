@@ -881,33 +881,35 @@ export function ActiveGameScreen({
           </div>
         )}
 
-        {/* Full-Height Responsive Stage: Flex-Column on Mobile (Zero Scroll), 2-Column Studio Deck on Desktop */}
+        {/* Full-Height Responsive Stage: Compact Walkman (~50% smaller) + Spacious Big-Font Controls */}
         <div className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-3 lg:grid lg:grid-cols-12 lg:gap-5">
-          {/* LEFT COLUMN: FULL REACTIVE 3D WALKMAN + VU/COUNTER */}
-          <div className="flex min-h-[155px] flex-1 flex-col gap-2 lg:col-span-7 lg:min-h-0 lg:gap-3">
-            <WalkmanDeck3D
-              transport={cassetteTransport}
-              side={cassetteSide}
-              progress={activeProgress}
-              vuLevel={vuLevel}
-              sideATitle={sideATitle}
-              sideASubtitle={sideASubtitle}
-              sideAAccent={sideAAccent}
-              sideBTitle={sideBTitle}
-              sideBSubtitle={sideBSubtitle}
-              sideBAccent={guesser.color}
-              actionEvent={actionEvent}
-              actionNonce={actionNonce}
-              onManualFlip={() => {
-                playMechClick('eject')
-                triggerWalkman('flip')
-              }}
-              heightClass="h-full min-h-[120px] flex-1"
-            />
+          {/* LEFT / TOP: COMPACT 3D WALKMAN + VU/COUNTER */}
+          <div className="flex shrink-0 flex-col gap-1.5 sm:gap-2 lg:col-span-5 lg:min-h-0 lg:gap-3">
+            <div className="h-[22dvh] min-h-[122px] max-h-[176px] sm:h-[25dvh] sm:max-h-[215px] lg:h-full lg:max-h-none lg:flex-1">
+              <WalkmanDeck3D
+                transport={cassetteTransport}
+                side={cassetteSide}
+                progress={activeProgress}
+                vuLevel={vuLevel}
+                sideATitle={sideATitle}
+                sideASubtitle={sideASubtitle}
+                sideAAccent={sideAAccent}
+                sideBTitle={sideBTitle}
+                sideBSubtitle={sideBSubtitle}
+                sideBAccent={guesser.color}
+                actionEvent={actionEvent}
+                actionNonce={actionNonce}
+                onManualFlip={() => {
+                  playMechClick('eject')
+                  triggerWalkman('flip')
+                }}
+                heightClass="h-full w-full"
+              />
+            </div>
 
             {/* Mechanical Tape Counter + 14-LED VU Peak Meter */}
-            <div className="machined-slate flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
-              <div className="tape-counter rounded px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8FAFC] tabular-nums sm:text-base lg:text-lg">
+            <div className="machined-slate flex shrink-0 items-center gap-3 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2">
+              <div className="tape-counter rounded px-2.5 py-0.5 font-mono text-sm font-bold tracking-wider text-[#F8FAFC] tabular-nums sm:text-base lg:text-lg">
                 {formatTime(counterSeconds)}
               </div>
               <div className="flex-1">
@@ -920,19 +922,19 @@ export function ActiveGameScreen({
             </div>
           </div>
 
-          {/* RIGHT COLUMN: SIMPLIFIED 3-SCREEN PHASE CONTROLS */}
+          {/* RIGHT / BOTTOM: LARGE, SPACIOUS 3-SCREEN PHASE CONTROLS */}
           <main
             key={phase}
-            className="animate-deck-in flex shrink-0 flex-col gap-2 sm:gap-3 lg:col-span-5 lg:min-h-0 lg:justify-between lg:overflow-y-auto"
+            className="animate-deck-in flex min-h-0 flex-1 flex-col justify-between gap-2.5 sm:gap-3.5 lg:col-span-7 lg:overflow-y-auto"
           >
-            <div className="space-y-2 sm:space-y-3">
+            <div className="flex min-h-0 flex-1 flex-col justify-between gap-2.5 sm:gap-3.5">
               {/* SCREEN 1: SPEAKER RECORDS SIDE A */}
               {phase === 'record-original' && (
                 <>
-                  <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <PlayerAvatar name={speaker.name} color={speaker.color} size="sm" />
-                      <h1 className="truncate font-display text-base font-bold text-white sm:text-xl lg:text-2xl">
+                  <div className="machined-slate flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 sm:px-5 sm:py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <PlayerAvatar name={speaker.name} color={speaker.color} size="md" />
+                      <h1 className="truncate font-display text-xl font-bold text-white sm:text-2xl lg:text-3xl">
                         {speaker.name} <span className="text-[#94A3B8]">→</span> {guesser.name}
                       </h1>
                     </div>
@@ -940,17 +942,17 @@ export function ActiveGameScreen({
                       <button
                         type="button"
                         onClick={() => setShowPairPicker((v) => !v)}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#475569] bg-[#1E293B] px-2.5 py-1.5 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#334155] sm:text-sm"
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#475569] bg-[#1E293B] px-3 py-1.5 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#334155] sm:text-sm"
                       >
-                        <ArrowRightLeft className="h-3.5 w-3.5" />
+                        <ArrowRightLeft className="h-4 w-4" />
                         SWAP
                       </button>
                     )}
                   </div>
 
                   {showPairPicker && (
-                    <div className="machined-slate grid grid-cols-2 gap-2.5 rounded-xl p-3">
-                      <label className="text-xs font-bold text-[#CBD5E1]">
+                    <div className="machined-slate grid shrink-0 grid-cols-2 gap-2.5 rounded-xl p-3">
+                      <label className="text-xs font-bold text-[#CBD5E1] sm:text-sm">
                         SPEAKER
                         <select
                           value={speakerId}
@@ -962,7 +964,7 @@ export function ActiveGameScreen({
                                 : guesserId
                             onChangePair(nextSp, nextGu)
                           }}
-                          className="mt-1 w-full rounded-lg bg-[#0F172A] px-2.5 py-2 text-sm font-semibold text-white"
+                          className="mt-1 w-full rounded-lg bg-[#0F172A] px-3 py-2 text-base font-semibold text-white"
                         >
                           {players.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -971,7 +973,7 @@ export function ActiveGameScreen({
                           ))}
                         </select>
                       </label>
-                      <label className="text-xs font-bold text-[#CBD5E1]">
+                      <label className="text-xs font-bold text-[#CBD5E1] sm:text-sm">
                         GUESSER
                         <select
                           value={guesserId}
@@ -983,7 +985,7 @@ export function ActiveGameScreen({
                                 : speakerId
                             onChangePair(nextSp, nextGu)
                           }}
-                          className="mt-1 w-full rounded-lg bg-[#0F172A] px-2.5 py-2 text-sm font-semibold text-white"
+                          className="mt-1 w-full rounded-lg bg-[#0F172A] px-3 py-2 text-base font-semibold text-white"
                         >
                           {players.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -996,7 +998,7 @@ export function ActiveGameScreen({
                   )}
 
                   {/* Category selector + Cue input + HOT LINE Idea key */}
-                  <div className="space-y-2">
+                  <div className="shrink-0 space-y-2.5">
                     <div className="flex items-center gap-2">
                       <label htmlFor="turn-category-select" className="sr-only">
                         Prompt category
@@ -1008,7 +1010,7 @@ export function ActiveGameScreen({
                           playMechClick('press')
                           onSelectCategory(e.target.value as CategoryId)
                         }}
-                        className="min-w-0 flex-1 cursor-pointer rounded-xl border border-[#3B465E] bg-[#0F141F] px-2.5 py-2.5 font-mono text-[13px] font-semibold text-[#F8FAFC] focus:border-[#F25C22] focus:outline-none sm:px-3 sm:text-base"
+                        className="min-w-0 flex-1 cursor-pointer rounded-xl border border-[#3B465E] bg-[#0F141F] px-2.5 py-3 font-mono text-[13px] font-semibold text-[#F8FAFC] focus:border-[#F25C22] focus:outline-none sm:px-3.5 sm:text-lg"
                       >
                         {PROMPT_CATEGORIES.map((cat) => (
                           <option key={cat.id} value={cat.id}>
@@ -1031,12 +1033,12 @@ export function ActiveGameScreen({
                                 ? 'Offline fallback suggestion'
                                 : 'Generate suggestion'
                         }
-                        className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-[#F25C22] px-2.5 py-2.5 font-mono text-sm font-bold text-white uppercase sm:px-4 sm:text-base"
+                        className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-[#F25C22] px-3 py-3 font-mono text-sm font-bold text-white uppercase sm:px-5 sm:text-base"
                       >
                         {loadingIdea ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin sm:h-5 sm:w-5" />
                         ) : (
-                          <Dices className="h-4 w-4" />
+                          <Dices className="h-4 w-4 sm:h-5 sm:w-5" />
                         )}
                         <span>IDEA</span>
                         <span
@@ -1079,7 +1081,7 @@ export function ActiveGameScreen({
                           placeholder="Custom theme (e.g. 90s cartoons, Anime)..."
                           maxLength={80}
                           autoComplete="off"
-                          className="w-full rounded-xl border border-[#F25C22]/80 bg-[#0F141F] px-3 py-2 text-base font-semibold text-[#FDBA74] placeholder:text-[#94A3B8] focus:border-[#F25C22] focus:outline-none sm:py-2.5"
+                          className="w-full rounded-xl border border-[#F25C22]/80 bg-[#0F141F] px-3.5 py-2.5 text-lg font-semibold text-[#FDBA74] placeholder:text-[#94A3B8] focus:border-[#F25C22] focus:outline-none sm:py-3"
                         />
                       </div>
                     )}
@@ -1098,16 +1100,16 @@ export function ActiveGameScreen({
                       placeholder="Word / phrase (optional)..."
                       maxLength={60}
                       autoComplete="off"
-                      className="w-full rounded-xl border border-[#3B465E] bg-[#0F141F] px-3.5 py-2.5 text-base font-semibold text-[#F8FAFC] placeholder:text-[#64748B] focus:border-[#F25C22] focus:outline-none sm:py-3 sm:text-lg"
+                      className="w-full rounded-xl border-2 border-[#3B465E] bg-[#0F141F] px-4 py-3 text-xl font-bold text-[#F8FAFC] placeholder:text-[#64748B] focus:border-[#F25C22] focus:outline-none sm:py-4 sm:text-2xl"
                     />
                   </div>
 
                   {recError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2 rounded-xl border border-[#EF4444]/60 bg-[#450A0A]/80 px-3 py-2 text-sm font-medium text-[#FECACA]"
+                      className="flex shrink-0 items-start gap-2 rounded-xl border border-[#EF4444]/60 bg-[#450A0A]/80 px-3.5 py-2.5 text-sm font-medium text-[#FECACA] sm:text-base"
                     >
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#F87171]" />
                       <span>{recError}</span>
                     </div>
                   )}
@@ -1129,40 +1131,40 @@ export function ActiveGameScreen({
                           else void beginRecording('original')
                         }
                       }}
-                      className={`piano-key flex w-full touch-none select-none cursor-pointer flex-col items-center justify-center gap-1 py-4 sm:py-5 ${
+                      className={`piano-key flex min-h-[76px] w-full flex-1 touch-none select-none cursor-pointer flex-col items-center justify-center gap-1.5 py-5 sm:min-h-[96px] ${
                         isRecording
                           ? 'bg-[#B91C1C] text-white'
                           : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-wider uppercase sm:text-2xl">
+                      <div className="flex items-center gap-3 font-display text-2xl font-bold tracking-wider uppercase sm:text-3xl">
                         {isRecording ? (
                           <>
-                            <Square className="h-6 w-6 fill-current" />
+                            <Square className="h-7 w-7 fill-current sm:h-8 sm:w-8" />
                             <span>RELEASE / STOP</span>
                           </>
                         ) : (
                           <>
-                            <Mic className="h-6 w-6 stroke-[2.5]" />
+                            <Mic className="h-7 w-7 stroke-[2.5] sm:h-8 sm:w-8" />
                             <span>{isProcessing ? 'PROCESSING...' : 'HOLD TO REC A'}</span>
                           </>
                         )}
                       </div>
-                      <span className="key-ridges mt-1 h-1.5 w-28 rounded-full opacity-70" />
+                      <span className="key-ridges mt-1 h-2 w-32 rounded-full opacity-70" />
                     </button>
                   ) : (
-                    <div className="space-y-2 sm:space-y-2.5">
-                      <div className="grid grid-cols-3 gap-2">
+                    <div className="flex flex-1 flex-col justify-end gap-2.5 sm:gap-3">
+                      <div className="grid grid-cols-3 gap-2.5">
                         <button
                           type="button"
                           data-latched={playingSlot === 'original'}
                           onClick={() => togglePlay('original', originalClip.buffer)}
-                          className="piano-key brushed-aluminum flex cursor-pointer flex-col items-center justify-center gap-1 py-2.5 font-mono text-xs font-bold text-[#142540] sm:py-3 sm:text-sm"
+                          className="piano-key brushed-aluminum flex cursor-pointer flex-col items-center justify-center gap-1.5 py-3.5 font-mono text-sm font-bold text-[#142540] sm:py-4 sm:text-base"
                         >
                           {playingSlot === 'original' ? (
-                            <Square className="h-4 w-4 fill-current text-[#E03131]" />
+                            <Square className="h-5 w-5 fill-current text-[#E03131]" />
                           ) : (
-                            <Play className="h-4 w-4 fill-current" />
+                            <Play className="h-5 w-5 fill-current" />
                           )}
                           <span>{playingSlot === 'original' ? 'STOP' : 'PLAY A'}</span>
                         </button>
@@ -1171,12 +1173,12 @@ export function ActiveGameScreen({
                           type="button"
                           data-latched={playingSlot === 'original-reversed'}
                           onClick={() => togglePlay('original-reversed', originalClip.reversedBuffer)}
-                          className="piano-key flex cursor-pointer flex-col items-center justify-center gap-1 bg-[#F25C22] py-2.5 font-mono text-xs font-bold text-white sm:py-3 sm:text-sm"
+                          className="piano-key flex cursor-pointer flex-col items-center justify-center gap-1.5 bg-[#F25C22] py-3.5 font-mono text-sm font-bold text-white sm:py-4 sm:text-base"
                         >
                           {playingSlot === 'original-reversed' ? (
-                            <Square className="h-4 w-4 fill-current" />
+                            <Square className="h-5 w-5 fill-current" />
                           ) : (
-                            <Rewind className="h-4 w-4 stroke-[2.5]" />
+                            <Rewind className="h-5 w-5 stroke-[2.5]" />
                           )}
                           <span>{playingSlot === 'original-reversed' ? 'STOP' : 'REV PLAY'}</span>
                         </button>
@@ -1188,9 +1190,9 @@ export function ActiveGameScreen({
                             stopAllPlayback()
                             onClearOriginal()
                           }}
-                          className="piano-key flex cursor-pointer flex-col items-center justify-center gap-1 bg-[#2D3648] py-2.5 font-mono text-xs font-bold text-[#E2E8F0] sm:py-3 sm:text-sm"
+                          className="piano-key flex cursor-pointer flex-col items-center justify-center gap-1.5 bg-[#2D3648] py-3.5 font-mono text-sm font-bold text-[#E2E8F0] sm:py-4 sm:text-base"
                         >
-                          <RotateCcw className="h-4 w-4" />
+                          <RotateCcw className="h-5 w-5" />
                           <span>REDO</span>
                         </button>
                       </div>
@@ -1203,9 +1205,9 @@ export function ActiveGameScreen({
                           stopAllPlayback()
                           onPassToGuesser()
                         }}
-                        className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#22A055] px-5 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-4 sm:text-xl"
+                        className="piano-key flex min-h-[68px] w-full flex-1 cursor-pointer items-center justify-center gap-3 bg-[#22A055] px-6 py-4 font-display text-2xl font-bold tracking-wider text-white uppercase sm:text-3xl"
                       >
-                        <Eject className="h-5 w-5 sm:h-6 sm:w-6" />
+                        <Eject className="h-7 w-7 sm:h-8 sm:w-8" />
                         <span>PASS TO {guesser.name}</span>
                       </button>
                     </div>
@@ -1216,10 +1218,10 @@ export function ActiveGameScreen({
               {/* SCREEN 2: GUESSER LISTENS REVERSED & HOLDS TO REC SIDE B (auto-advances & plays Final!) */}
               {phase === 'record-mimic' && originalClip && (
                 <>
-                  <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <PlayerAvatar name={guesser.name} color={guesser.color} size="sm" />
-                      <h1 className="truncate font-display text-base font-bold text-white sm:text-xl lg:text-2xl">
+                  <div className="machined-slate flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 sm:px-5 sm:py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <PlayerAvatar name={guesser.name} color={guesser.color} size="md" />
+                      <h1 className="truncate font-display text-xl font-bold text-white sm:text-2xl lg:text-3xl">
                         {guesser.name} • Side B
                       </h1>
                     </div>
@@ -1229,13 +1231,13 @@ export function ActiveGameScreen({
                         playMechClick('press')
                         setSlowMode((s) => !s)
                       }}
-                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-xs font-bold sm:text-sm ${
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 font-mono text-sm font-bold sm:text-base ${
                         slowMode
                           ? 'border-[#F59E0B] bg-[#F59E0B] text-[#11151D]'
                           : 'border-[#475569] bg-[#1E293B] text-[#E2E8F0]'
                       }`}
                     >
-                      <Gauge className="h-4 w-4" />
+                      <Gauge className="h-4 w-4 sm:h-5 sm:w-5" />
                       {slowMode ? '0.8×' : '1.0×'}
                     </button>
                   </div>
@@ -1249,17 +1251,17 @@ export function ActiveGameScreen({
                         onStart: onIncrementReversedReplay,
                       })
                     }
-                    className="piano-key flex w-full cursor-pointer items-center justify-between bg-[#F25C22] px-4 py-4 text-white sm:px-5 sm:py-4.5"
+                    className="piano-key flex min-h-[76px] w-full flex-1 cursor-pointer items-center justify-between bg-[#F25C22] px-5 py-5 text-white sm:px-6"
                   >
-                    <span className="flex items-center gap-2.5 font-display text-lg font-bold tracking-wider uppercase sm:text-xl">
+                    <span className="flex items-center gap-3 font-display text-2xl font-bold tracking-wider uppercase sm:text-3xl">
                       {playingSlot === 'original-reversed' ? (
-                        <Square className="h-5 w-5 fill-current" />
+                        <Square className="h-7 w-7 fill-current" />
                       ) : (
-                        <Rewind className="h-5 w-5 stroke-[2.75]" />
+                        <Rewind className="h-7 w-7 stroke-[2.75]" />
                       )}
                       {playingSlot === 'original-reversed' ? 'STOP' : 'PLAY REVERSED'}
                     </span>
-                    <span className="rounded bg-[#11151D]/35 px-2.5 py-1 font-mono text-xs font-bold tabular-nums sm:text-sm">
+                    <span className="rounded-lg bg-[#11151D]/35 px-3 py-1 font-mono text-base font-bold tabular-nums sm:text-lg">
                       {reversedReplays}×
                     </span>
                   </button>
@@ -1267,9 +1269,9 @@ export function ActiveGameScreen({
                   {recError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2 rounded-xl border border-[#EF4444]/60 bg-[#450A0A]/80 px-3 py-2 text-sm font-medium text-[#FECACA]"
+                      className="flex shrink-0 items-start gap-2 rounded-xl border border-[#EF4444]/60 bg-[#450A0A]/80 px-3.5 py-2.5 text-sm font-medium text-[#FECACA] sm:text-base"
                     >
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#F87171]" />
                       <span>{recError}</span>
                     </div>
                   )}
@@ -1290,26 +1292,26 @@ export function ActiveGameScreen({
                         else void beginRecording('mimic')
                       }
                     }}
-                    className={`piano-key flex w-full touch-none select-none cursor-pointer flex-col items-center justify-center gap-1 py-4 sm:py-5 ${
+                    className={`piano-key flex min-h-[82px] w-full flex-1 touch-none select-none cursor-pointer flex-col items-center justify-center gap-1.5 py-5 ${
                       isRecording
                         ? 'bg-[#B91C1C] text-white'
                         : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-wider uppercase sm:text-2xl">
+                    <div className="flex items-center gap-3 font-display text-2xl font-bold tracking-wider uppercase sm:text-3xl">
                       {isRecording ? (
                         <>
-                          <Square className="h-6 w-6 fill-current" />
+                          <Square className="h-7 w-7 fill-current sm:h-8 sm:w-8" />
                           <span>RELEASE / STOP</span>
                         </>
                       ) : (
                         <>
-                          <Mic className="h-6 w-6 stroke-[2.5]" />
+                          <Mic className="h-7 w-7 stroke-[2.5] sm:h-8 sm:w-8" />
                           <span>{isProcessing ? 'REVERSING...' : 'HOLD TO REC B'}</span>
                         </>
                       )}
                     </div>
-                    <span className="key-ridges mt-1 h-1.5 w-28 rounded-full opacity-70" />
+                    <span className="key-ridges mt-1 h-2 w-32 rounded-full opacity-70" />
                   </button>
                 </>
               )}
@@ -1317,10 +1319,10 @@ export function ActiveGameScreen({
               {/* SCREEN 3: AUTO-PLAYS FINAL REVERSED, GUESS ALOUD & SCORE (auto-advances!) */}
               {phase === 'guess-verdict' && originalClip && mimicClip && (
                 <>
-                  <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <PlayerAvatar name={guesser.name} color={guesser.color} size="sm" />
-                      <h1 className="truncate font-display text-base font-bold text-white sm:text-xl lg:text-2xl">
+                  <div className="machined-slate flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 sm:px-5 sm:py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <PlayerAvatar name={guesser.name} color={guesser.color} size="md" />
+                      <h1 className="truncate font-display text-xl font-bold text-white sm:text-2xl lg:text-3xl">
                         {guesser.name}&apos;s Guess
                       </h1>
                     </div>
@@ -1331,9 +1333,9 @@ export function ActiveGameScreen({
                         stopAllPlayback()
                         onRedoMimic()
                       }}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#475569] bg-[#1E293B] px-2.5 py-1.5 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#334155] sm:text-sm"
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#475569] bg-[#1E293B] px-3 py-2 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#334155] sm:text-sm"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
+                      <RotateCcw className="h-4 w-4" />
                       REDO B
                     </button>
                   </div>
@@ -1346,16 +1348,16 @@ export function ActiveGameScreen({
                         onStart: onIncrementFinalReplay,
                       })
                     }
-                    className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#F25C22] px-4 py-4 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-5 sm:text-xl"
+                    className="piano-key flex min-h-[68px] w-full flex-1 cursor-pointer items-center justify-center gap-3 bg-[#F25C22] px-5 py-4 font-display text-2xl font-bold tracking-wider text-white uppercase sm:text-3xl"
                   >
                     {playingSlot === 'final-reversed' ? (
                       <>
-                        <Square className="h-5 w-5 fill-current sm:h-6 sm:w-6" />
+                        <Square className="h-7 w-7 fill-current" />
                         <span>STOP</span>
                       </>
                     ) : (
                       <>
-                        <Rewind className="h-5 w-5 stroke-[2.75] sm:h-6 sm:w-6" />
+                        <Rewind className="h-7 w-7 stroke-[2.75]" />
                         <span>REPLAY FINAL</span>
                       </>
                     )}
@@ -1368,19 +1370,19 @@ export function ActiveGameScreen({
                         playMechClick('press')
                         setRevealed(true)
                       }}
-                      className="piano-key brushed-aluminum flex w-full cursor-pointer items-center justify-center gap-2 py-3 font-mono text-sm font-bold text-[#142540] uppercase sm:py-3.5 sm:text-base"
+                      className="piano-key brushed-aluminum flex shrink-0 w-full cursor-pointer items-center justify-center gap-2.5 py-4 font-mono text-base font-bold text-[#142540] uppercase sm:py-5 sm:text-lg"
                     >
-                      <Eye className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <Eye className="h-5 w-5 sm:h-6 sm:w-6" />
                       <span>REVEAL SIDE A</span>
                     </button>
                   ) : (
-                    <div className="jcard-paper space-y-2 rounded-xl p-3 sm:p-4">
+                    <div className="jcard-paper shrink-0 space-y-2.5 rounded-xl p-3.5 sm:p-5">
                       <div>
-                        <span className="font-mono text-xs font-bold text-[#475569] uppercase">
+                        <span className="font-mono text-xs font-bold text-[#475569] uppercase sm:text-sm">
                           SIDE A ({speaker.name})
                         </span>
                         {secretWord.trim() ? (
-                          <p className="font-hand text-4xl leading-tight font-bold text-[#1C2B4B] sm:text-5xl">
+                          <p className="font-hand text-5xl leading-tight font-bold text-[#1C2B4B] sm:text-6xl">
                             &ldquo;{secretWord.trim()}&rdquo;
                           </p>
                         ) : (
@@ -1390,20 +1392,20 @@ export function ActiveGameScreen({
                             onChange={(e) => onChangeSecretWord(e.target.value)}
                             placeholder="Label for Wrapped (optional)..."
                             maxLength={60}
-                            className="mt-1 w-full rounded-lg border border-[#1C2B4B]/40 bg-[#FFFDF8] px-3 py-2 text-base font-semibold text-[#162032]"
+                            className="mt-1 w-full rounded-lg border-2 border-[#1C2B4B]/40 bg-[#FFFDF8] px-3 py-2 text-lg font-semibold text-[#162032]"
                           />
                         )}
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
                           onClick={() => togglePlay('original', originalClip.buffer)}
-                          className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#1F4E8C] py-2.5 font-mono text-xs font-bold text-white sm:text-sm"
+                          className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#1F4E8C] py-3 font-mono text-sm font-bold text-white sm:text-base"
                         >
                           {playingSlot === 'original' ? (
-                            <Square className="h-3.5 w-3.5 fill-current" />
+                            <Square className="h-4 w-4 fill-current" />
                           ) : (
-                            <Play className="h-3.5 w-3.5 fill-current" />
+                            <Play className="h-4 w-4 fill-current" />
                           )}
                           SIDE A
                         </button>
@@ -1412,12 +1414,12 @@ export function ActiveGameScreen({
                           onClick={() =>
                             toggleBeforeAfter(originalClip.buffer, mimicClip.reversedBuffer)
                           }
-                          className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#F25C22] py-2.5 font-mono text-xs font-bold text-white sm:text-sm"
+                          className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#F25C22] py-3 font-mono text-sm font-bold text-white sm:text-base"
                         >
                           {playingSlot === 'before-after' ? (
-                            <Square className="h-3.5 w-3.5 fill-current" />
+                            <Square className="h-4 w-4 fill-current" />
                           ) : (
-                            <Play className="h-3.5 w-3.5 fill-current" />
+                            <Play className="h-4 w-4 fill-current" />
                           )}
                           {playingSlot === 'before-after' ? 'STOP' : 'A → B'}
                         </button>
@@ -1425,7 +1427,7 @@ export function ActiveGameScreen({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+                  <div className="grid min-h-[68px] flex-1 grid-cols-2 gap-3 pt-0.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -1435,9 +1437,9 @@ export function ActiveGameScreen({
                         triggerWalkman('miss')
                         onMarkVerdict(false)
                       }}
-                      className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#E03131] py-3.5 font-display text-base font-bold text-white uppercase sm:py-4 sm:text-lg"
+                      className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#E03131] py-4 font-display text-xl font-bold text-white uppercase sm:text-2xl"
                     >
-                      <X className="h-5 w-5 stroke-[3]" />
+                      <X className="h-6 w-6 stroke-[3]" />
                       <span>MISSED (0)</span>
                     </button>
                     <button
@@ -1449,9 +1451,9 @@ export function ActiveGameScreen({
                         triggerWalkman('win')
                         onMarkVerdict(true)
                       }}
-                      className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#22A055] py-3.5 font-display text-base font-bold text-white uppercase sm:py-4 sm:text-lg"
+                      className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#22A055] py-4 font-display text-xl font-bold text-white uppercase sm:text-2xl"
                     >
-                      <Check className="h-5 w-5 stroke-[3]" />
+                      <Check className="h-6 w-6 stroke-[3]" />
                       <span>GOT IT (+1)</span>
                     </button>
                   </div>
@@ -1463,9 +1465,9 @@ export function ActiveGameScreen({
             {!showScoreboard && (
               <section
                 aria-label="Live standings"
-                className="jcard-paper hidden rounded-xl p-4 lg:block"
+                className="jcard-paper hidden shrink-0 rounded-xl p-4 lg:block"
               >
-                <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B]/30 pb-1 font-mono text-xs font-bold text-[#1C2B4B]">
+                <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B]/30 pb-1 font-mono text-sm font-bold text-[#1C2B4B]">
                   <span>STANDINGS</span>
                   <span>R{roundNumber}</span>
                 </div>
@@ -1476,15 +1478,15 @@ export function ActiveGameScreen({
                       className="flex items-center justify-between rounded-lg bg-[#FFFDF8]/90 px-3 py-1.5"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className="w-5 font-mono text-xs font-bold text-[#64748B] tabular-nums">
+                        <span className="w-6 font-mono text-sm font-bold text-[#64748B] tabular-nums">
                           #{idx + 1}
                         </span>
                         <PlayerAvatar name={p.name} color={p.color} size="xs" />
-                        <span className="font-hand text-2xl leading-none font-bold text-[#162442]">
+                        <span className="font-hand text-3xl leading-none font-bold text-[#162442]">
                           {p.name}
                         </span>
                       </div>
-                      <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums">
+                      <span className="rounded bg-[#1C2B4B] px-3 py-0.5 font-mono text-sm font-bold text-[#F6F1E3] tabular-nums">
                         {p.score} {p.score === 1 ? 'PT' : 'PTS'}
                       </span>
                     </li>

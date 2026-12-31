@@ -72,10 +72,10 @@ export function LobbyScreen({
         <span className="screw-head absolute bottom-2.5 left-2.5" aria-hidden="true" />
         <span className="screw-head absolute right-2.5 bottom-2.5" aria-hidden="true" />
 
-        {/* Full-Height Responsive Stage: Flex-Column on Mobile (Zero Scroll), 2-Column Studio Deck on Desktop */}
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 lg:grid lg:grid-cols-12 lg:gap-5">
-          {/* Left Column: Full Interactive 3D Walkman fills all available height */}
-          <div className="flex min-h-[145px] flex-1 flex-col lg:col-span-7 lg:min-h-0">
+        {/* Full-Height Responsive Stage: Compact Walkman (~50% smaller) + Large Controls */}
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-3 lg:grid lg:grid-cols-12 lg:gap-5">
+          {/* Left / Top: Compact Interactive 3D Walkman */}
+          <div className="h-[23dvh] min-h-[126px] max-h-[185px] shrink-0 sm:h-[26dvh] sm:max-h-[220px] lg:col-span-5 lg:flex lg:h-full lg:max-h-none lg:min-h-0 lg:flex-col">
             <WalkmanDeck3D
               transport="idle"
               side="A"
@@ -92,16 +92,16 @@ export function LobbyScreen({
                 playMechClick('eject')
                 triggerWalkman('flip')
               }}
-              heightClass="h-full min-h-[145px] flex-1"
+              heightClass="h-full w-full"
             />
           </div>
 
-          {/* Right Column: J-Card Roster + Category + Start Key */}
-          <div className="flex shrink-0 flex-col justify-between gap-2.5 lg:col-span-5 lg:min-h-0 lg:gap-4">
-            <section className="jcard-paper flex flex-col justify-between gap-2.5 rounded-xl p-3 sm:gap-3.5 sm:p-4 lg:flex-1 lg:p-5">
-              <div className="space-y-2 sm:space-y-3">
-                <div className="flex items-center justify-between gap-2 border-b-2 border-[#1C2B4B] pb-1">
-                  <h2 className="font-display text-sm font-bold tracking-wider text-[#1C2B4B] uppercase sm:text-base">
+          {/* Right / Bottom: Spacious J-Card Roster + Category + Giant PLAY Key */}
+          <div className="flex min-h-0 flex-1 flex-col justify-between gap-2.5 sm:gap-3.5 lg:col-span-7 lg:gap-4">
+            <section className="jcard-paper flex min-h-0 flex-1 flex-col justify-between gap-3 rounded-xl p-3.5 sm:p-5 lg:p-6">
+              <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-3.5">
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-[#1C2B4B] pb-1.5">
+                  <h2 className="font-display text-base font-bold tracking-wider text-[#1C2B4B] uppercase sm:text-xl">
                     PLAYERS
                   </h2>
                   <div className="flex items-center gap-2">
@@ -115,19 +115,19 @@ export function LobbyScreen({
                           setError(null)
                         }}
                         aria-label="Remove all players"
-                        className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#FEE2E2] px-2 py-0.5 font-mono text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FECACA] sm:text-sm"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#FEE2E2] px-2.5 py-1 font-mono text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FECACA] sm:text-sm"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         CLEAR
                       </button>
                     )}
-                    <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums sm:text-sm">
+                    <span className="rounded-md bg-[#1C2B4B] px-2.5 py-1 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums sm:text-sm">
                       {players.length} / 12
                     </span>
                   </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="flex gap-2">
+                <form onSubmit={handleSubmit} className="flex shrink-0 gap-2">
                   <label htmlFor="player-name-input" className="sr-only">
                     Player name
                   </label>
@@ -142,32 +142,32 @@ export function LobbyScreen({
                     placeholder="Add player..."
                     maxLength={22}
                     autoComplete="off"
-                    className="min-w-0 flex-1 rounded-lg border-[1.5px] border-[#1C2B4B] bg-[#FFFDF8] px-3 py-2 text-base font-semibold text-[#162032] placeholder:text-[#6B7280] focus:border-[#F25C22] focus:outline-none sm:py-2.5 sm:text-lg"
+                    className="min-w-0 flex-1 rounded-xl border-2 border-[#1C2B4B] bg-[#FFFDF8] px-3.5 py-2.5 text-lg font-semibold text-[#162032] placeholder:text-[#6B7280] focus:border-[#F25C22] focus:outline-none sm:py-3 sm:text-xl"
                   />
                   <button
                     type="submit"
                     disabled={!nameInput.trim()}
-                    className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1 bg-[#1F4E8C] px-4 py-2 font-display text-sm font-bold text-[#FAF7F0] uppercase sm:px-5 sm:text-base"
+                    className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-[#1F4E8C] px-4 py-2.5 font-display text-base font-bold text-[#FAF7F0] uppercase sm:px-6 sm:text-lg"
                   >
-                    <Plus className="h-4 w-4 stroke-[2.75]" />
+                    <Plus className="h-5 w-5 stroke-[2.75]" />
                     Add
                   </button>
                 </form>
 
-                {error && <p className="text-sm font-bold text-[#C92A2A]">{error}</p>}
+                {error && <p className="shrink-0 text-sm font-bold text-[#C92A2A] sm:text-base">{error}</p>}
 
                 {players.length > 0 && (
-                  <ul className="flex max-h-[96px] flex-wrap gap-1.5 overflow-y-auto pr-0.5 sm:max-h-[150px] lg:max-h-none">
+                  <ul className="flex min-h-0 flex-1 flex-wrap content-start gap-2 overflow-y-auto pr-0.5">
                     {players.map((player, idx) => (
                       <li
                         key={player.id}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#1C2B4B]/40 bg-[#FFFDF8] py-1 pr-1.5 pl-2 shadow-[0_1px_2px_rgba(0,0,0,0.08)] sm:py-1.5 sm:pr-2 sm:pl-2.5"
+                        className="inline-flex items-center gap-2 rounded-lg border border-[#1C2B4B]/40 bg-[#FFFDF8] py-1.5 pr-2 pl-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.08)] sm:py-2 sm:pr-2.5 sm:pl-3"
                       >
-                        <span className="font-mono text-xs font-bold text-[#64748B] tabular-nums">
+                        <span className="font-mono text-xs font-bold text-[#64748B] tabular-nums sm:text-sm">
                           {String(idx + 1).padStart(2, '0')}
                         </span>
-                        <PlayerAvatar name={player.name} color={player.color} size="xs" />
-                        <span className="font-hand text-2xl leading-none font-bold text-[#162442] sm:text-3xl">
+                        <PlayerAvatar name={player.name} color={player.color} size="sm" />
+                        <span className="font-hand text-3xl leading-none font-bold text-[#162442] sm:text-4xl">
                           {player.name}
                         </span>
                         <button
@@ -177,9 +177,9 @@ export function LobbyScreen({
                             onRemovePlayer(player.id)
                           }}
                           aria-label={`Remove ${player.name}`}
-                          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#DC2626]"
+                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#DC2626]"
                         >
-                          <X className="h-4 w-4" />
+                          <X className="h-4 w-4 sm:h-5 sm:w-5" />
                         </button>
                       </li>
                     ))}
@@ -187,10 +187,10 @@ export function LobbyScreen({
                 )}
               </div>
 
-              <div className="border-t border-[#1C2B4B]/25 pt-2.5 sm:pt-3">
+              <div className="shrink-0 border-t-2 border-[#1C2B4B]/25 pt-2.5 sm:pt-3.5">
                 <label
                   htmlFor="lobby-category-select"
-                  className="mb-1.5 block font-display text-sm font-bold tracking-wider text-[#1C2B4B] uppercase sm:text-base"
+                  className="mb-1.5 block font-display text-base font-bold tracking-wider text-[#1C2B4B] uppercase sm:text-lg"
                 >
                   IDEA CATEGORY
                 </label>
@@ -202,7 +202,7 @@ export function LobbyScreen({
                     onSelectCategory(e.target.value as CategoryId)
                     triggerWalkman('eject-swap')
                   }}
-                  className="w-full cursor-pointer rounded-lg border-[1.5px] border-[#1C2B4B] bg-[#FFFDF8] px-3 py-2 text-base font-semibold text-[#162032] focus:border-[#F25C22] focus:outline-none sm:py-2.5 sm:text-lg"
+                  className="w-full cursor-pointer rounded-xl border-2 border-[#1C2B4B] bg-[#FFFDF8] px-3.5 py-2.5 text-lg font-semibold text-[#162032] focus:border-[#F25C22] focus:outline-none sm:py-3 sm:text-xl"
                 >
                   {PROMPT_CATEGORIES.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -224,7 +224,7 @@ export function LobbyScreen({
                       placeholder="Enter theme (e.g. 90s cartoons, Anime)..."
                       maxLength={80}
                       autoComplete="off"
-                      className="w-full rounded-lg border-[1.5px] border-[#F25C22] bg-[#FFFDF8] px-3 py-2 text-base font-semibold text-[#162032] placeholder:text-[#6B7280] focus:outline-none sm:py-2.5"
+                      className="w-full rounded-xl border-2 border-[#F25C22] bg-[#FFFDF8] px-3.5 py-2.5 text-lg font-semibold text-[#162032] placeholder:text-[#6B7280] focus:outline-none sm:py-3"
                     />
                   </div>
                 )}
@@ -239,9 +239,9 @@ export function LobbyScreen({
                 onStartGame()
               }}
               disabled={!canStart}
-              className="piano-key flex w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 bg-[#F25C22] px-5 py-3.5 font-display text-xl font-bold tracking-wider text-white uppercase disabled:bg-[#475569] disabled:text-[#CBD5E1] sm:py-4 sm:text-2xl"
+              className="piano-key flex w-full shrink-0 cursor-pointer items-center justify-center gap-3 bg-[#F25C22] px-6 py-4 font-display text-2xl font-bold tracking-wider text-white uppercase disabled:bg-[#475569] disabled:text-[#CBD5E1] sm:py-5 sm:text-3xl"
             >
-              <Play className="h-6 w-6 fill-current" />
+              <Play className="h-7 w-7 fill-current sm:h-8 sm:w-8" />
               <span>{canStart ? 'PLAY' : `ADD ${2 - players.length} MORE`}</span>
             </button>
           </div>
