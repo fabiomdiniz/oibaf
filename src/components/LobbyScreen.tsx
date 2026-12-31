@@ -1,10 +1,15 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, Plus, Rewind, Users, X } from 'lucide-react'
+import { Play, Plus, X } from 'lucide-react'
+import { PROMPT_CATEGORIES, type CategoryId } from '../lib/categories'
+import { playMechClick } from '../lib/mechSfx'
 import type { Player } from '../types/game'
+import { CassetteDeck3D } from './CassetteDeck3D'
 import { PlayerAvatar } from './PlayerAvatar'
 
 interface LobbyScreenProps {
   players: Player[]
+  category: CategoryId
+  onSelectCategory: (category: CategoryId) => void
   onAddPlayer: (name: string) => void
   onRemovePlayer: (id: string) => void
   onStartGame: () => void
@@ -12,6 +17,8 @@ interface LobbyScreenProps {
 
 export function LobbyScreen({
   players,
+  category,
+  onSelectCategory,
   onAddPlayer,
   onRemovePlayer,
   onStartGame,
@@ -24,152 +31,181 @@ export function LobbyScreen({
     const trimmed = nameInput.trim()
     if (!trimmed) return
     if (players.some((p) => p.name.toLowerCase() === trimmed.toLowerCase())) {
-      setError('That player is already on the cast list.')
+      setError('Already added.')
       return
     }
     if (players.length >= 12) {
-      setError('Maximum 12 players per game.')
+      setError('Max 12 players.')
       return
     }
+    playMechClick('press')
     onAddPlayer(trimmed)
     setNameInput('')
     setError(null)
   }
 
   const canStart = players.length >= 2
+  const activeCategory = PROMPT_CATEGORIES.find((c) => c.id === category) ?? PROMPT_CATEGORIES[0]
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-start px-4 py-5 sm:justify-center sm:px-6 sm:py-10">
-      <div className="space-y-4">
-        {/* Vintage Cartoon Crest + Captain Cobalt Feature Banner */}
-        <header className="cel-banner overflow-hidden">
-          <div className="px-5 pt-5 pb-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[2.5px] border-[#15141A] bg-[#E5B83B] text-[#15141A] shadow-[2.5px_2.5px_0_#15141A]">
-                  <Rewind className="h-6 w-6 stroke-[2.5]" />
-                </span>
-                <h1 className="cel-logo-shadow font-display text-4xl leading-none text-[#FAF6EC] sm:text-5xl">
-                  OIBAF
-                </h1>
-              </div>
-              <span className="rounded-lg border-2 border-[#15141A] bg-[#FAF6EC] px-2.5 py-1 font-mono text-xs font-bold text-[#15141A] shadow-[2px_2px_0_#15141A]">
-                PASS &amp; PLAY
-              </span>
-            </div>
-            <p className="mt-3 text-sm leading-relaxed font-semibold text-[#EAF4FF] sm:text-base">
-              Record a word, flip it backwards, and pass the phone. Mimic the gibberish, reverse
-              it again, and guess the original!
-            </p>
-          </div>
-          <div className="cuff-trim" aria-hidden="true" />
-          {/* Unified 4-beat reel sequence bar */}
-          <ol
-            aria-label="How Oibaf works"
-            className="grid grid-cols-4 divide-x-2 divide-[#15141A] border-t-2 border-[#15141A] bg-[#1A2238] text-center font-mono text-[11px] font-bold text-[#FAF6EC]"
-          >
-            <li className="px-1.5 py-2">
-              <span className="block text-[#FF7D73]">01</span>
-              Record
-            </li>
-            <li className="px-1.5 py-2">
-              <span className="block text-[#E5B83B]">02</span>
-              Flip
-            </li>
-            <li className="px-1.5 py-2">
-              <span className="block text-[#7CC4FF]">03</span>
-              Mimic
-            </li>
-            <li className="px-1.5 py-2">
-              <span className="block text-[#7EE893]">04</span>
-              Guess
-            </li>
-          </ol>
-        </header>
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-3 py-5 sm:px-5 sm:py-8">
+      <div className="walkman-shell animate-deck-in relative overflow-hidden rounded-[26px] p-3.5 sm:p-4">
+        <span className="screw-head absolute top-3 left-3" aria-hidden="true" />
+        <span className="screw-head absolute top-3 right-3" aria-hidden="true" />
+        <span className="screw-head absolute bottom-3 left-3" aria-hidden="true" />
+        <span className="screw-head absolute right-3 bottom-3" aria-hidden="true" />
 
-        {/* White-Glove Cast / Players Card */}
-        <section className="cel-card p-4 sm:p-5">
-          <div className="mb-3.5 flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-display text-lg text-[#15141A]">
-              <Users className="h-5 w-5 text-[#1F6DB2] stroke-[2.5]" />
-              Who&apos;s Playing?
-            </h2>
-            <span className="rounded-lg border-2 border-[#15141A] bg-[#E5B83B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#15141A] tabular-nums">
-              {players.length} {players.length === 1 ? 'PLAYER' : 'PLAYERS'}
+        {/* Brushed Aluminum Faceplate */}
+        <header className="brushed-aluminum relative mb-3 flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-2xl leading-none font-bold tracking-wider text-[#142540]">
+              OIBAF
+            </h1>
+            <span className="whitespace-nowrap rounded bg-[#1F4E8C] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F5EFE0]">
+              TPS-O1
             </span>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex gap-2">
-            <label htmlFor="player-name-input" className="sr-only">
-              Player name
-            </label>
-            <input
-              id="player-name-input"
-              type="text"
-              value={nameInput}
-              onChange={(e) => {
-                setNameInput(e.target.value)
-                if (error) setError(null)
-              }}
-              placeholder="Enter player name..."
-              maxLength={22}
-              autoComplete="off"
-              className="min-w-0 flex-1 rounded-xl border-[2.5px] border-[#15141A] bg-[#FFFDF7] px-3.5 py-3 text-base font-bold text-[#15141A] placeholder:font-medium placeholder:text-[#6B6259] focus:border-[#1F6DB2] focus:outline-none"
+          <div className="flex items-center gap-2.5">
+            <div className="flex flex-col items-end whitespace-nowrap font-mono text-[9px] font-bold text-[#334155]">
+              <span className="flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-[#22C55E] shadow-[0_0_6px_#22C55E]" />
+                BATT
+              </span>
+              <span>CrO2 • 90</span>
+            </div>
+            <img
+              src="/mascot.png"
+              alt="Oibaf mascot"
+              className="h-11 w-11 -rotate-6 object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.35)]"
             />
-            <button
-              type="submit"
-              disabled={!nameInput.trim()}
-              className="cel-btn-sm inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#E5B83B] px-4 py-3 text-sm font-extrabold text-[#15141A] hover:bg-[#EFC756] disabled:cursor-not-allowed disabled:bg-[#E5D7B9] disabled:text-[#4E4742]"
-            >
-              <Plus className="h-4 w-4 stroke-[2.75]" />
-              Add
-            </button>
-          </form>
+          </div>
+        </header>
 
-          {error && <p className="mt-2 text-xs font-bold text-[#C9352B]">{error}</p>}
+        {/* Interactive 3D Three.js K7 Cassette */}
+        <div className="mb-3">
+          <CassetteDeck3D
+            transport="idle"
+            side="A"
+            progress={0.28}
+            labelTitle={players.length > 0 ? players.map((p) => p.name).join(' & ') : 'Oibaf K7'}
+            labelSubtitle={activeCategory.shortLabel}
+            accentColor="#1F4E8C"
+            heightClass="h-44 sm:h-48"
+          />
+        </div>
 
-          {players.length > 0 ? (
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {players.map((player) => (
-                <li
-                  key={player.id}
-                  className="flex items-center gap-2 rounded-full border-[2.5px] border-[#15141A] bg-[#FFFDF7] py-1 pr-2 pl-1 shadow-[2px_2px_0_#15141A]"
-                >
-                  <PlayerAvatar name={player.name} color={player.color} size="xs" />
-                  <span className="text-sm font-extrabold text-[#15141A]">{player.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => onRemovePlayer(player.id)}
-                    aria-label={`Remove ${player.name}`}
-                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#4E4742] transition-colors hover:bg-[#F3E7CC] hover:text-[#C9352B]"
+        {/* Folded J-Card: Players + Category */}
+        <section className="jcard-paper mb-3.5 space-y-3 rounded-xl p-3.5">
+          <div>
+            <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B] pb-1">
+              <h2 className="font-display text-xs font-bold tracking-wider text-[#1C2B4B] uppercase">
+                PLAYERS
+              </h2>
+              <span className="rounded bg-[#1C2B4B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F6F1E3] tabular-nums">
+                {players.length} / 12
+              </span>
+            </div>
+
+            <form onSubmit={handleSubmit} className="flex gap-2">
+              <label htmlFor="player-name-input" className="sr-only">
+                Player name
+              </label>
+              <input
+                id="player-name-input"
+                type="text"
+                value={nameInput}
+                onChange={(e) => {
+                  setNameInput(e.target.value)
+                  if (error) setError(null)
+                }}
+                placeholder="Add player..."
+                maxLength={22}
+                autoComplete="off"
+                className="min-w-0 flex-1 rounded-lg border-[1.5px] border-[#1C2B4B] bg-[#FFFDF8] px-3 py-2 text-sm font-semibold text-[#162032] placeholder:text-[#6B7280] focus:border-[#F25C22] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!nameInput.trim()}
+                className="piano-key inline-flex cursor-pointer items-center gap-1 bg-[#1F4E8C] px-3.5 py-2 font-display text-xs font-bold text-[#FAF7F0] uppercase"
+              >
+                <Plus className="h-3.5 w-3.5 stroke-[2.75]" />
+                Add
+              </button>
+            </form>
+
+            {error && <p className="mt-1 text-xs font-bold text-[#C92A2A]">{error}</p>}
+
+            {players.length > 0 && (
+              <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                {players.map((player, idx) => (
+                  <li
+                    key={player.id}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#1C2B4B]/40 bg-[#FFFDF8] py-1 pr-1.5 pl-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
                   >
-                    <X className="h-3.5 w-3.5 stroke-[2.75]" />
-                  </button>
-                </li>
+                    <span className="font-mono text-[10px] font-bold text-[#64748B] tabular-nums">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <PlayerAvatar name={player.name} color={player.color} size="xs" />
+                    <span className="font-hand text-xl leading-none font-bold text-[#162442]">
+                      {player.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMechClick('stop')
+                        onRemovePlayer(player.id)
+                      }}
+                      aria-label={`Remove ${player.name}`}
+                      className="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#DC2626]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Prompt Category Selector */}
+          <div className="border-t border-[#1C2B4B]/25 pt-2.5">
+            <label
+              htmlFor="lobby-category-select"
+              className="mb-1.5 block font-display text-xs font-bold tracking-wider text-[#1C2B4B] uppercase"
+            >
+              IDEA CATEGORY
+            </label>
+            <select
+              id="lobby-category-select"
+              value={category}
+              onChange={(e) => {
+                playMechClick('press')
+                onSelectCategory(e.target.value as CategoryId)
+              }}
+              className="w-full cursor-pointer rounded-lg border-[1.5px] border-[#1C2B4B] bg-[#FFFDF8] px-3 py-2 text-sm font-semibold text-[#162032] focus:border-[#F25C22] focus:outline-none"
+            >
+              {PROMPT_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label}
+                </option>
               ))}
-            </ul>
-          ) : (
-            <p className="mt-4 rounded-xl border-2 border-dashed border-[#A69578] bg-[#F3E7CC]/60 px-4 py-3.5 text-center text-sm font-bold text-[#3F3832]">
-              Add at least 2 players above to start passing the phone.
-            </p>
-          )}
+            </select>
+          </div>
         </section>
 
-        {/* Launch Button anchored tightly below roster */}
-        <div className="space-y-2.5 pt-1">
-          <button
-            type="button"
-            onClick={onStartGame}
-            disabled={!canStart}
-            className="cel-btn flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-[#2E7D3E] px-6 py-4 font-display text-lg text-[#FAF6EC] hover:bg-[#359148] disabled:cursor-not-allowed disabled:bg-[#DFD0B1] disabled:text-[#3F3832]"
-          >
-            <span>{canStart ? 'Start Game' : `Add ${2 - players.length} More to Start`}</span>
-            <ArrowRight className="h-5 w-5 stroke-[2.75]" />
-          </button>
-          <p className="text-center text-xs font-bold text-[#4E4742]">
-            All audio stays privately on your device — turn volume up!
-          </p>
-        </div>
+        {/* HOT LINE Orange Start Key */}
+        <button
+          type="button"
+          onClick={() => {
+            playMechClick('eject')
+            onStartGame()
+          }}
+          disabled={!canStart}
+          className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#F25C22] px-5 py-3.5 font-display text-base font-bold tracking-wider text-white uppercase disabled:bg-[#475569] disabled:text-[#CBD5E1]"
+        >
+          <Play className="h-5 w-5 fill-current" />
+          <span>{canStart ? 'PLAY' : `ADD ${2 - players.length} MORE`}</span>
+        </button>
       </div>
     </main>
   )

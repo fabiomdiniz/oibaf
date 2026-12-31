@@ -1,75 +1,76 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Bungee", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-hand: "Caveat", cursive;
 
-  --color-cel-paper: #F3E7CC;
-  --color-cel-sunlit: #FAF2DF;
-  --color-cel-edge: #E5D3AD;
-  --color-glove: #FAF6EC;
-  --color-glove-bright: #FFFDF7;
-  --color-ink: #15141A;
-  --color-ink-muted: #4E4742;
-  --color-cobalt: #1F6DB2;
-  --color-cobalt-deep: #185A94;
-  --color-crimson: #C9352B;
-  --color-crimson-deep: #A92820;
-  --color-brass: #E5B83B;
-  --color-brass-deep: #CFA023;
-  --color-turf: #2E7D3E;
-  --color-turf-deep: #246632;
-  --color-navy-reel: #1A2238;
-  --color-rust: #B85A34;
+  --color-desk: #11151D;
+  --color-chassis-dark: #1A1F2B;
+  --color-walkman-blue: #1F4E8C;
+  --color-walkman-blue-hi: #2B62AB;
+  --color-walkman-blue-lo: #143663;
+  --color-alu-light: #DFE4EC;
+  --color-alu-mid: #C5CDD8;
+  --color-alu-dark: #9BA5B4;
+  --color-hotline: #F25C22;
+  --color-rec-red: #E03131;
+  --color-led-green: #22C55E;
+  --color-led-amber: #F59E0B;
+  --color-jcard: #F6F1E3;
+  --color-ink-pen: #1C2B4B;
 }
 
 :root {
-  color-scheme: light;
-  background-color: #F3E7CC;
-  color: #15141A;
+  color-scheme: dark;
+  background-color: #11151D;
+  color: #EEF2F7;
   font-family: var(--font-sans);
 }
 
 html,
 body {
   min-height: 100%;
-  background: radial-gradient(circle at 50% 0%, #FAF2DF 0%, #F3E7CC 66%, #E5D3AD 100%);
+  background: radial-gradient(circle at 50% 0%, #1C2332 0%, #11151D 62%, #0A0D13 100%);
   background-attachment: fixed;
-  color: #15141A;
+  color: #EEF2F7;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
-  background-color: #E5B83B;
-  color: #15141A;
+  background-color: #F25C22;
+  color: #FFFFFF;
 }
 
 input,
 textarea,
 select {
-  caret-color: #1F6DB2;
+  caret-color: #F25C22;
 }
 
 ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #E5D3AD;
+  background: #11151D;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #15141A;
+  background: #333C4F;
   border-radius: 999px;
-  border: 2px solid #E5D3AD;
 }
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
+}
+
+.font-hand {
+  font-family: var(--font-hand);
 }
 
 .tabular-nums {
@@ -77,133 +78,165 @@ select {
 }
 
 :focus-visible {
-  outline: 3px solid #1F6DB2;
+  outline: 2px solid #F25C22;
   outline-offset: 2px;
 }
 
-/* Ink & Cel Matinee structural primitives */
-.cel-card {
-  background-color: #FAF6EC;
-  border: 3px solid #15141A;
-  border-radius: 16px;
-  box-shadow: 4px 4px 0 #15141A;
+/* =========================================================
+   SONY WALKMAN TPS-L2 HARDWARE MATERIALS
+   ========================================================= */
+
+/* Outer anodized metallic cobalt Walkman housing */
+.walkman-shell {
+  background: linear-gradient(155deg, #275A9E 0%, #1C457C 46%, #13315B 100%);
+  border: 1.5px solid rgba(154, 198, 255, 0.25);
+  box-shadow:
+    0 24px 55px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -2px 6px rgba(5, 14, 30, 0.65);
 }
 
-.cel-banner {
-  background-color: #1F6DB2;
-  color: #FAF6EC;
-  border: 3px solid #15141A;
-  border-radius: 16px;
-  box-shadow: 4px 4px 0 #15141A;
+/* Vertically brushed silver aluminum faceplate (TPS-L2 signature) */
+.brushed-aluminum {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 1px,
+      rgba(0, 0, 0, 0.03) 1px,
+      rgba(0, 0, 0, 0.03) 2px
+    ),
+    linear-gradient(180deg, #E2E7EE 0%, #CDD5E0 52%, #B8C2CF 100%);
+  color: #162032;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(20, 30, 48, 0.28);
 }
 
-.cel-reel {
-  background-color: #1A2238;
-  color: #FAF6EC;
-  border: 3px solid #15141A;
-  border-radius: 14px;
+/* Dark machined anodized aluminum transport strip */
+.machined-slate {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #242B3A 0%, #191E2A 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
 }
 
-/* Double brass captain's cuff stripe accent */
-.cuff-trim {
-  height: 10px;
-  background: linear-gradient(
-    180deg,
-    #15141A 0px,
-    #15141A 2px,
-    #E5B83B 2px,
-    #E5B83B 5px,
-    #15141A 5px,
-    #15141A 7px,
-    #E5B83B 7px,
-    #E5B83B 10px
+/* Smoky acrylic Walkman cassette bay window */
+.cassette-window {
+  background: radial-gradient(ellipse at 50% 45%, #1A2130 0%, #0E121B 75%, #07090F 100%);
+  border: 2px solid #0C1018;
+  box-shadow:
+    inset 0 8px 22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Mechanical Walkman Piano-Key Transport Switch */
+.piano-key {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.65);
+  box-shadow:
+    0 5px 0 #0D111A,
+    0 7px 12px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+  transition: transform 95ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 95ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 120ms ease;
+}
+
+.piano-key:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.piano-key:active:not(:disabled),
+.piano-key[data-latched="true"] {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 #0D111A,
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.piano-key:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* Tactile grip grooves on Walkman mechanical switches */
+.key-ridges {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.16) 0px,
+    rgba(0, 0, 0, 0.16) 1.5px,
+    rgba(255, 255, 255, 0.2) 1.5px,
+    rgba(255, 255, 255, 0.2) 3px
   );
 }
 
-/* Tactile inked cartoon button with mechanical press depression */
-.cel-btn {
-  border: 3px solid #15141A;
-  box-shadow: 4px 4px 0 #15141A;
-  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 140ms ease;
+/* Physical 3-digit mechanical tape counter display */
+.tape-counter {
+  background: linear-gradient(180deg, #090C11 0%, #151A24 50%, #0A0D13 100%);
+  border: 1px solid #384152;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
 }
 
-.cel-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 #15141A;
+/* Ruled analog J-Card inlay paper (TDK / Maxell mixtape card) */
+.jcard-paper {
+  background-color: #F6F1E3;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0px,
+    transparent 27px,
+    rgba(31, 78, 140, 0.14) 27px,
+    rgba(31, 78, 140, 0.14) 28px
+  );
+  color: #1A2338;
+  border: 1.5px solid #263147;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.cel-btn:active:not(:disabled) {
-  transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 #15141A;
+/* Recessed Philips screw head detail */
+.screw-head {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #E7ECF3 0%, #8C96A6 65%, #4A5363 100%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.65), 0 0.5px 0 rgba(255, 255, 255, 0.35);
 }
 
-.cel-btn:disabled {
-  opacity: 0.85;
-  box-shadow: 2px 2px 0 #15141A;
-}
-
-.cel-btn-sm {
-  border: 2.5px solid #15141A;
-  box-shadow: 2.5px 2.5px 0 #15141A;
-  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 140ms ease;
-}
-
-.cel-btn-sm:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 0.5px 0.5px 0 #15141A;
-}
-
-.cel-logo-shadow {
-  text-shadow: 2.5px 2.5px 0 #15141A;
-}
-
-/* Recording pulse ring in vintage crimson */
-@keyframes rec-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  75% {
-    transform: scale(1.26);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.26);
-    opacity: 0;
-  }
-}
-
-.animate-rec-pulse {
-  animation: rec-pulse 1.3s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-/* Authored slide-card entrance for Wrapped & phase changes */
-@keyframes cel-pop-in {
+/* Authored panel transition */
+@keyframes deck-fade-up {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.985);
+    transform: translateY(10px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
-.animate-cel-in {
-  animation: cel-pop-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-deck-in {
+  animation: deck-fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-rec-pulse,
-  .animate-cel-in {
+  .animate-deck-in {
     animation: none !important;
   }
-  .cel-btn,
-  .cel-btn-sm {
+  .piano-key {
     transition: none !important;
   }
 }

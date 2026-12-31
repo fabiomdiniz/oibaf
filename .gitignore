@@ -30,3 +30,6 @@ dist-ssr
 .impeccable/reference/
 .impeccable/config.local.json
 
+
+.vercel
+.env*

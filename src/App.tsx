@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { ActiveGameScreen } from './components/ActiveGameScreen'
 import { LobbyScreen } from './components/LobbyScreen'
 import { WrappedScreen } from './components/WrappedScreen'
+import { prefetchCategory, type CategoryId } from './lib/categories'
+import { getDevPreviewState } from './lib/devPreview'
 import { PLAYER_COLORS } from './lib/wordBank'
 import type { AudioClip, GamePhase, Player, RoundRecord } from './types/game'
 
@@ -23,18 +25,22 @@ function getPairForTurn(players: Player[], turnIndex: number): {
 }
 
 export function App() {
-  const [players, setPlayers] = useState<Player[]>([])
-  const [phase, setPhase] = useState<GamePhase>('lobby')
-  const [rounds, setRounds] = useState<RoundRecord[]>([])
+  const initialPreview = useMemo(() => (import.meta.env.DEV ? getDevPreviewState() : null), [])
+  const [players, setPlayers] = useState<Player[]>(initialPreview?.players ?? [])
+  const [phase, setPhase] = useState<GamePhase>(initialPreview?.phase ?? 'lobby')
+  const [rounds, setRounds] = useState<RoundRecord[]>(initialPreview?.rounds ?? [])
   const [turnIndex, setTurnIndex] = useState(0)
+  const [category, setCategory] = useState<CategoryId>('br-celebrity')
 
   const [overridePair, setOverridePair] = useState<{
     speakerId: string
     guesserId: string
   } | null>(null)
-  const [secretWord, setSecretWord] = useState('')
-  const [originalClip, setOriginalClip] = useState<AudioClip | null>(null)
-  const [mimicClip, setMimicClip] = useState<AudioClip | null>(null)
+  const [secretWord, setSecretWord] = useState(initialPreview?.secretWord ?? '')
+  const [originalClip, setOriginalClip] = useState<AudioClip | null>(
+    initialPreview?.originalClip ?? null,
+  )
+  const [mimicClip, setMimicClip] = useState<AudioClip | null>(initialPreview?.mimicClip ?? null)
   const [reversedReplays, setReversedReplays] = useState(0)
   const [finalReplays, setFinalReplays] = useState(0)
 
@@ -44,6 +50,11 @@ export function App() {
   }, [overridePair, players, turnIndex])
 
   const nextPair = useMemo(() => getPairForTurn(players, turnIndex + 1), [players, turnIndex])
+
+  const handleSelectCategory = (next: CategoryId) => {
+    setCategory(next)
+    prefetchCategory(next)
+  }
 
   const resetCurrentRoundDraft = () => {
     setOverridePair(null)
@@ -66,6 +77,7 @@ export function App() {
 
   const handleStartGame = () => {
     if (players.length < 2) return
+    prefetchCategory(category)
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
     setTurnIndex(0)
@@ -128,6 +140,8 @@ export function App() {
     return (
       <LobbyScreen
         players={players}
+        category={category}
+        onSelectCategory={handleSelectCategory}
         onAddPlayer={handleAddPlayer}
         onRemovePlayer={handleRemovePlayer}
         onStartGame={handleStartGame}
@@ -140,6 +154,7 @@ export function App() {
       <WrappedScreen
         players={players}
         rounds={rounds}
+        initialView={initialPreview?.wrappedView ?? 'story'}
         onUpdateRoundWord={handleUpdateRoundWord}
         onPlayAgainSamePlayers={handlePlayAgainSamePlayers}
         onNewParty={handleNewParty}
@@ -156,11 +171,13 @@ export function App() {
       speakerId={currentPair.speakerId}
       guesserId={currentPair.guesserId}
       nextPair={nextPair}
+      category={category}
       secretWord={secretWord}
       originalClip={originalClip}
       mimicClip={mimicClip}
       reversedReplays={reversedReplays}
       lastCompletedRound={rounds[rounds.length - 1] ?? null}
+      onSelectCategory={handleSelectCategory}
       onChangePair={(sp, gu) => setOverridePair({ speakerId: sp, guesserId: gu })}
       onChangeSecretWord={setSecretWord}
       onOriginalRecorded={setOriginalClip}

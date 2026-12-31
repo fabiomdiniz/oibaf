@@ -14,9 +14,9 @@ export function WaveformBars({
   bars,
   progress = 0,
   direction = 'forward',
-  accentColor = '#E5B83B',
-  inactiveColor = '#3E4C73',
-  heightClass = 'h-14',
+  accentColor = '#F25C22',
+  inactiveColor = '#323B4E',
+  heightClass = 'h-9',
   isLive = false,
 }: WaveformBarsProps) {
   const count = bars.length
@@ -24,7 +24,7 @@ export function WaveformBars({
 
   return (
     <div
-      className={`flex w-full items-center justify-between gap-[3px] ${heightClass}`}
+      className={`flex w-full items-center justify-between gap-[2px] ${heightClass}`}
       aria-hidden="true"
     >
       {bars.map((value, idx) => {
@@ -38,7 +38,7 @@ export function WaveformBars({
         return (
           <div
             key={idx}
-            className="flex-1 rounded-full border border-[#0E1322]/70 transition-colors duration-75"
+            className="flex-1 rounded-[1.5px] transition-colors duration-75"
             style={{
               height: `${Math.round(clamped * 100)}%`,
               backgroundColor: isPlayed ? accentColor : inactiveColor,

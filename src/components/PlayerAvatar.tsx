@@ -8,10 +8,10 @@ interface PlayerAvatarProps {
 }
 
 const SIZE_CLASSES = {
-  xs: 'h-7 w-7 text-[10px] border-2',
-  sm: 'h-9 w-9 text-xs border-2',
-  md: 'h-11 w-11 text-sm border-[2.5px]',
-  lg: 'h-16 w-16 text-xl border-[3px]',
+  xs: 'h-6 w-6 text-[10px]',
+  sm: 'h-8 w-8 text-xs',
+  md: 'h-10 w-10 text-sm',
+  lg: 'h-12 w-12 text-base',
 }
 
 export function PlayerAvatar({
@@ -22,11 +22,10 @@ export function PlayerAvatar({
 }: PlayerAvatarProps) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border-[#15141A] font-display select-none ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-md border border-[#0F172A]/60 font-display font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] select-none ${SIZE_CLASSES[size]} ${className}`}
       style={{
         backgroundColor: color,
         color: getContrastTextForColor(color),
-        boxShadow: '2px 2px 0 #15141A',
       }}
       aria-hidden="true"
     >
