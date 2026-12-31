@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActiveGameScreen } from './components/ActiveGameScreen'
 import { LobbyScreen } from './components/LobbyScreen'
 import { WrappedScreen } from './components/WrappedScreen'
 import { prefetchCategory, type CategoryId } from './lib/categories'
 import { getDevPreviewState } from './lib/devPreview'
+import { clearCurrentGame, loadCurrentGame, saveCurrentGame } from './lib/sessionStore'
 import { PLAYER_COLORS } from './lib/wordBank'
 import type { AudioClip, GamePhase, Player, RoundRecord } from './types/game'
 
@@ -55,6 +56,126 @@ export function App() {
   const [autoFillNonce, setAutoFillNonce] = useState(0)
   const [autoPlayFinalNonce, setAutoPlayFinalNonce] = useState(0)
   const [verdictFlash, setVerdictFlash] = useState<VerdictFlash | null>(null)
+  const [hydrated, setHydrated] = useState(() => Boolean(initialPreview))
+
+  // Restore the active game from IndexedDB on page refresh (skip in dev preview mode)
+  useEffect(() => {
+    if (initialPreview) return
+    let cancelled = false
+    void loadCurrentGame()
+      .then((saved) => {
+        if (cancelled) return
+        if (saved) {
+          setPlayers(saved.players)
+          setPhase(saved.phase)
+          setRounds(saved.rounds)
+          setTurnIndex(saved.turnIndex)
+          setCategory(saved.category)
+          setCustomTheme(saved.customTheme)
+          setOverridePair(saved.overridePair)
+          setSecretWord(saved.secretWord)
+          setOriginalClip(saved.originalClip)
+          setMimicClip(saved.mimicClip)
+          setReversedReplays(saved.reversedReplays)
+          setFinalReplays(saved.finalReplays)
+          prefetchCategory(saved.category, saved.customTheme)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setHydrated(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [initialPreview])
+
+  // Keep a ref to latest snapshot for flush-on-pagehide + debounced IndexedDB persistence
+  const latestStateRef = useRef({
+    players,
+    phase,
+    rounds,
+    turnIndex,
+    category,
+    customTheme,
+    overridePair,
+    secretWord,
+    originalClip,
+    mimicClip,
+    reversedReplays,
+    finalReplays,
+  })
+  latestStateRef.current = {
+    players,
+    phase,
+    rounds,
+    turnIndex,
+    category,
+    customTheme,
+    overridePair,
+    secretWord,
+    originalClip,
+    mimicClip,
+    reversedReplays,
+    finalReplays,
+  }
+
+  useEffect(() => {
+    if (!hydrated || initialPreview) return
+    const timer = window.setTimeout(() => {
+      const s = latestStateRef.current
+      if (
+        s.phase === 'lobby' &&
+        s.players.length === 0 &&
+        s.rounds.length === 0 &&
+        !s.customTheme.trim()
+      ) {
+        void clearCurrentGame()
+      } else {
+        void saveCurrentGame(s)
+      }
+    }, 180)
+    return () => window.clearTimeout(timer)
+  }, [
+    hydrated,
+    initialPreview,
+    players,
+    phase,
+    rounds,
+    turnIndex,
+    category,
+    customTheme,
+    overridePair,
+    secretWord,
+    originalClip,
+    mimicClip,
+    reversedReplays,
+    finalReplays,
+  ])
+
+  useEffect(() => {
+    if (!hydrated || initialPreview) return
+    const flush = () => {
+      const s = latestStateRef.current
+      if (
+        s.phase === 'lobby' &&
+        s.players.length === 0 &&
+        s.rounds.length === 0 &&
+        !s.customTheme.trim()
+      ) {
+        return
+      }
+      void saveCurrentGame(s)
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [hydrated, initialPreview])
 
   const currentPair = useMemo(() => {
     if (overridePair) return overridePair
@@ -221,6 +342,10 @@ export function App() {
     setVerdictFlash(null)
     resetCurrentRoundDraft()
     setPhase('lobby')
+  }
+
+  if (!hydrated) {
+    return <div className="min-h-dvh w-full" aria-busy="true" />
   }
 
   if (phase === 'lobby') {
