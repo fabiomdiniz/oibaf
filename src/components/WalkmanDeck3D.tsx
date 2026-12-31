@@ -157,26 +157,27 @@ function drawCassetteLabelTexture(
   ctx.fillText(side, padX + 67, padY + 167)
 
   ctx.fillStyle = '#FAF7F0'
-  ctx.font = 'bold 34px "Chakra Petch", sans-serif'
+  ctx.font = 'bold 38px "Chakra Petch", sans-serif'
   ctx.textAlign = 'left'
-  ctx.fillText('OIBAF • K7-90', padX + 30, padY + 50)
+  ctx.fillText('OIBAF • K7-90', padX + 30, padY + 52)
 
-  ctx.font = '700 22px "JetBrains Mono", monospace'
+  ctx.font = '700 24px "JetBrains Mono", monospace'
   ctx.textAlign = 'right'
-  ctx.fillStyle = 'rgba(250, 247, 240, 0.92)'
-  ctx.fillText('HIGH BIAS • CrO2', padX + w - 30, padY + 48)
+  ctx.fillStyle = 'rgba(250, 247, 240, 0.94)'
+  ctx.fillText('HIGH BIAS • CrO2', padX + w - 30, padY + 50)
 
-  // Handwritten label
+  // Handwritten label (large & legible on both mobile and desktop)
   ctx.fillStyle = '#162442'
-  ctx.font = '700 50px "Caveat", cursive, sans-serif'
+  const clippedTitle = title.length > 22 ? `${title.slice(0, 21)}…` : title
+  const titleFontPx = clippedTitle.length > 15 ? 54 : 64
+  ctx.font = `700 ${titleFontPx}px "Caveat", cursive, sans-serif`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
-  const clippedTitle = title.length > 24 ? `${title.slice(0, 23)}…` : title
-  ctx.fillText(clippedTitle || `Side ${side}`, padX + 132, padY + 160)
+  ctx.fillText(clippedTitle || `Side ${side}`, padX + 130, padY + 166)
 
-  ctx.fillStyle = '#4B5568'
-  ctx.font = '700 22px "JetBrains Mono", monospace'
-  ctx.fillText(subtitle.toUpperCase(), padX + 132, padY + 206)
+  ctx.fillStyle = '#334155'
+  ctx.font = '700 26px "JetBrains Mono", monospace'
+  ctx.fillText(subtitle.toUpperCase(), padX + 130, padY + 212)
 
   // Transparent center cutout window revealing real 3D hubs
   ctx.globalCompositeOperation = 'destination-out'
@@ -370,21 +371,21 @@ export function WalkmanDeck3D({
     let height = host.clientHeight || 240
 
     const getIdealCamZ = (aspect: number) => {
-      // Fit the 6.2-unit-wide × 4.2-unit-tall Walkman cleanly inside any container aspect ratio
+      // Frame the 6.2×4.2 Walkman tightly (~84% fill) while keeping top buttons clear of HUD pills
       const fovRad = (34 * Math.PI) / 180
       const halfTanY = Math.tan(fovRad / 2)
-      const halfTanX = halfTanY * Math.max(0.75, aspect)
-      const fitHeightZ = 2.45 / halfTanY
-      const fitWidthZ = 3.55 / halfTanX
-      return Math.max(7.2, fitHeightZ, fitWidthZ)
+      const halfTanX = halfTanY * Math.max(0.72, aspect)
+      const fitHeightZ = 2.38 / halfTanY
+      const fitWidthZ = 3.28 / halfTanX
+      return Math.max(6.8, fitHeightZ, fitWidthZ)
     }
 
     const scene = new THREE.Scene()
     const initialAspect = width / height
     const camera = new THREE.PerspectiveCamera(34, initialAspect, 0.1, 60)
     let baseCamZ = getIdealCamZ(initialAspect)
-    camera.position.set(0.35, 0.44, baseCamZ)
-    camera.lookAt(0, 0.12, 0)
+    camera.position.set(0.35, 0.48, baseCamZ)
+    camera.lookAt(0, 0.18, 0)
 
     let renderer: THREE.WebGLRenderer
     try {
@@ -1027,9 +1028,9 @@ export function WalkmanDeck3D({
       />
 
       {/* Minimal live transport LED indicator */}
-      <div className="pointer-events-none absolute top-2.5 left-3 z-20 flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider uppercase">
+      <div className="pointer-events-none absolute top-2.5 left-3 z-20 flex items-center gap-2 font-mono text-xs font-bold tracking-wider uppercase sm:text-sm">
         <span
-          className={`h-2 w-2 rounded-full ${
+          className={`h-2.5 w-2.5 rounded-full ${
             transport === 'recording'
               ? 'bg-[#E03131] shadow-[0_0_8px_#E03131]'
               : transport === 'playing-reverse'
@@ -1039,7 +1040,7 @@ export function WalkmanDeck3D({
                   : 'bg-[#64748B]'
           }`}
         />
-        <span className="text-[#CBD5E1]">
+        <span className="text-[#E2E8F0]">
           {transport === 'recording'
             ? 'REC'
             : transport === 'playing-reverse'
@@ -1056,9 +1057,9 @@ export function WalkmanDeck3D({
           type="button"
           onClick={onManualFlip}
           title="Open Walkman door & flip K7"
-          className="absolute top-2 right-2.5 z-20 inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/15 bg-[#0B0F18]/75 px-2 py-1 font-mono text-[10px] font-bold text-[#CBD5E1] transition-colors hover:border-[#F25C22] hover:text-white"
+          className="absolute top-2 right-2.5 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-[#0B0F18]/80 px-2.5 py-1 font-mono text-xs font-bold text-[#E2E8F0] transition-colors hover:border-[#F25C22] hover:text-white sm:text-sm"
         >
-          <Rotate3d className="h-3 w-3 text-[#F25C22]" />
+          <Rotate3d className="h-3.5 w-3.5 text-[#F25C22] sm:h-4 sm:w-4" />
           FLIP
         </button>
       )}

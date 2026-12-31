@@ -290,11 +290,11 @@ export function WrappedScreen({
 
     return (
       <div
-        className={`flex min-h-dvh w-full flex-col transition-colors duration-300 ${slideThemes[slideIdx]}`}
+        className={`flex h-dvh w-full flex-col overflow-hidden transition-colors duration-300 ${slideThemes[slideIdx]}`}
       >
-        <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-4 py-5 sm:max-w-xl sm:px-6 sm:py-8">
-          <header className="space-y-3">
-            <div className="flex gap-1.5" role="tablist" aria-label="Wrapped slides">
+        <div className="mx-auto flex h-dvh w-full max-w-4xl flex-col justify-between gap-3 px-3 py-3 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
+          <header className="shrink-0 space-y-2.5">
+            <div className="flex gap-2" role="tablist" aria-label="Wrapped slides">
               {Array.from({ length: STORY_SLIDES }, (_, idx) => (
                 <button
                   key={idx}
@@ -307,7 +307,7 @@ export function WrappedScreen({
                     stopEverything()
                     setSlideIdx(idx)
                   }}
-                  className="h-2 flex-1 cursor-pointer overflow-hidden rounded-full"
+                  className="h-2.5 flex-1 cursor-pointer overflow-hidden rounded-full"
                   style={{
                     backgroundColor: isLightSlide
                       ? 'rgba(20, 25, 35, 0.22)'
@@ -335,18 +335,18 @@ export function WrappedScreen({
                     onBackToGame()
                   }}
                   aria-label="Back to game"
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] font-bold ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold sm:text-sm ${
                     isLightSlide
                       ? 'bg-[#141923]/15 text-[#141923] hover:bg-[#141923]/25'
                       : 'bg-white/15 text-white hover:bg-white/25'
                   }`}
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <ArrowLeft className="h-4 w-4" />
                   BACK
                 </button>
-                <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wider uppercase">
-                  <Disc3 className="h-4 w-4" />
-                  OIBAF WRAPPED
+                <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold tracking-wider uppercase sm:text-base">
+                  <Disc3 className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="hidden min-[380px]:inline">OIBAF WRAPPED</span>
                 </span>
               </div>
               <button
@@ -356,7 +356,7 @@ export function WrappedScreen({
                   stopEverything()
                   setView('vault')
                 }}
-                className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] font-bold ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 font-mono text-xs font-bold sm:text-sm ${
                   isLightSlide
                     ? 'bg-[#141923] text-[#F8FAFC]'
                     : 'bg-white/15 text-white hover:bg-white/25'
@@ -367,90 +367,101 @@ export function WrappedScreen({
             </div>
           </header>
 
-          <main key={slideIdx} className="animate-deck-in my-auto py-5">
+          <main
+            key={slideIdx}
+            className="animate-deck-in flex min-h-0 flex-1 flex-col justify-center py-1"
+          >
             {slideIdx === 0 && (
-              <div className="space-y-4">
-                <h1 className="text-center font-display text-4xl leading-none font-bold uppercase">
+              <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+                <h1 className="shrink-0 text-center font-display text-4xl leading-none font-bold uppercase sm:text-5xl lg:text-6xl">
                   OIBAF WRAPPED
                 </h1>
 
-                <WalkmanDeck3D
-                  transport="playing-reverse"
-                  side="A"
-                  progress={0.45}
-                  vuLevel={0.62}
-                  sideATitle="Oibaf Wrapped"
-                  sideASubtitle={`${rounds.length} TRACKS • ${accuracyPct}%`}
-                  sideAAccent="#F25C22"
-                  sideBTitle="Side B • Mixtape"
-                  sideBSubtitle={`${rounds.length} TRACKS`}
-                  sideBAccent="#1F4E8C"
-                  actionEvent={actionEvent}
-                  actionNonce={actionNonce}
-                  onManualFlip={() => {
-                    playMechClick('eject')
-                    triggerWalkman('flip')
-                  }}
-                  heightClass="h-[clamp(200px,30dvh,260px)] sm:h-64"
-                />
+                <div className="flex min-h-[180px] flex-1 flex-col">
+                  <WalkmanDeck3D
+                    transport="playing-reverse"
+                    side="A"
+                    progress={0.45}
+                    vuLevel={0.62}
+                    sideATitle="Oibaf Wrapped"
+                    sideASubtitle={`${rounds.length} TRACKS • ${accuracyPct}%`}
+                    sideAAccent="#F25C22"
+                    sideBTitle="Side B • Mixtape"
+                    sideBSubtitle={`${rounds.length} TRACKS`}
+                    sideBAccent="#1F4E8C"
+                    actionEvent={actionEvent}
+                    actionNonce={actionNonce}
+                    onManualFlip={() => {
+                      playMechClick('eject')
+                      triggerWalkman('flip')
+                    }}
+                    heightClass="h-full min-h-[180px] flex-1"
+                  />
+                </div>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="machined-slate rounded-xl p-3 text-center">
-                    <div className="font-display text-2xl font-bold text-[#F25C22] tabular-nums">
+                <div className="grid shrink-0 grid-cols-3 gap-2.5 sm:gap-3">
+                  <div className="machined-slate rounded-xl p-3 text-center sm:p-4">
+                    <div className="font-display text-3xl font-bold text-[#F25C22] tabular-nums sm:text-5xl">
                       {rounds.length}
                     </div>
-                    <div className="font-mono text-[10px] font-bold text-[#94A3B8]">TRACKS</div>
+                    <div className="mt-0.5 font-mono text-xs font-bold text-[#CBD5E1] sm:text-sm">
+                      TRACKS
+                    </div>
                   </div>
-                  <div className="machined-slate rounded-xl p-3 text-center">
-                    <div className="font-display text-2xl font-bold text-[#22C55E] tabular-nums">
+                  <div className="machined-slate rounded-xl p-3 text-center sm:p-4">
+                    <div className="font-display text-3xl font-bold text-[#22C55E] tabular-nums sm:text-5xl">
                       {accuracyPct}%
                     </div>
-                    <div className="font-mono text-[10px] font-bold text-[#94A3B8]">RIGHT</div>
+                    <div className="mt-0.5 font-mono text-xs font-bold text-[#CBD5E1] sm:text-sm">
+                      RIGHT
+                    </div>
                   </div>
-                  <div className="machined-slate rounded-xl p-3 text-center">
-                    <div className="font-display text-2xl font-bold text-[#60A5FA] tabular-nums">
+                  <div className="machined-slate rounded-xl p-3 text-center sm:p-4">
+                    <div className="font-display text-3xl font-bold text-[#60A5FA] tabular-nums sm:text-5xl">
                       {Math.max(1, Math.round(totalAudioSec))}s
                     </div>
-                    <div className="font-mono text-[10px] font-bold text-[#94A3B8]">AUDIO</div>
+                    <div className="mt-0.5 font-mono text-xs font-bold text-[#CBD5E1] sm:text-sm">
+                      AUDIO
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
             {slideIdx === 1 && (
-              <div className="space-y-4">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded bg-[#141923] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E5A728]">
-                    <Crown className="h-3.5 w-3.5" />
+              <div className="flex min-h-0 flex-1 flex-col justify-center gap-4">
+                <div className="shrink-0">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-[#141923] px-3 py-1 font-mono text-xs font-bold text-[#E5A728] sm:text-sm">
+                    <Crown className="h-4 w-4" />
                     {winners.length > 1 ? 'TIED #1' : 'WINNER'}
                   </span>
-                  <h1 className="mt-2 font-display text-4xl leading-tight font-bold">
+                  <h1 className="mt-2 font-display text-4xl leading-tight font-bold sm:text-5xl lg:text-6xl">
                     {topScore > 0 ? winners.map((w) => w.player.name).join(' & ') : 'No Points'}
                   </h1>
                 </div>
 
-                <div className="jcard-paper rounded-xl p-3.5">
-                  <ul className="space-y-2">
+                <div className="jcard-paper min-h-0 overflow-y-auto rounded-xl p-4 sm:p-5">
+                  <ul className="space-y-2.5">
                     {stats.map((s) => (
                       <li
                         key={s.player.id}
-                        className="flex items-center justify-between rounded bg-[#FFFDF8] px-3 py-2"
+                        className="flex items-center justify-between rounded-lg bg-[#FFFDF8] px-3.5 py-2.5"
                       >
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-5 font-mono text-xs font-bold text-[#1F4E8C] tabular-nums">
+                        <div className="flex items-center gap-3">
+                          <span className="w-6 font-mono text-sm font-bold text-[#1F4E8C] tabular-nums sm:text-base">
                             #{s.rank}
                           </span>
                           <PlayerAvatar name={s.player.name} color={s.player.color} size="sm" />
                           <div>
-                            <div className="font-hand text-2xl leading-none font-bold text-[#162442]">
+                            <div className="font-hand text-3xl leading-none font-bold text-[#162442] sm:text-4xl">
                               {s.player.name}
                             </div>
-                            <div className="font-mono text-[10px] font-bold text-[#64748B]">
+                            <div className="font-mono text-xs font-bold text-[#64748B]">
                               {s.correctGuesses}/{s.roundsGuessed}
                             </div>
                           </div>
                         </div>
-                        <span className="rounded bg-[#1C2B4B] px-2.5 py-1 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums">
+                        <span className="rounded-md bg-[#1C2B4B] px-3 py-1 font-mono text-sm font-bold text-[#F6F1E3] tabular-nums sm:text-base">
                           {s.player.score} {s.player.score === 1 ? 'PT' : 'PTS'}
                         </span>
                       </li>
@@ -461,18 +472,20 @@ export function WrappedScreen({
             )}
 
             {slideIdx === 2 && (
-              <div className="space-y-4">
-                <h1 className="font-display text-3xl font-bold uppercase">AWARDS</h1>
-                <div className="space-y-2.5">
+              <div className="flex min-h-0 flex-1 flex-col justify-center gap-4">
+                <h1 className="shrink-0 font-display text-4xl font-bold uppercase sm:text-5xl">
+                  AWARDS
+                </h1>
+                <div className="min-h-0 space-y-3 overflow-y-auto">
                   {awards.length > 0 ? (
                     awards.map((award) => (
                       <div
                         key={award.id}
-                        className="jcard-paper flex items-center justify-between gap-3 rounded-xl p-3.5"
+                        className="jcard-paper flex items-center justify-between gap-3 rounded-xl p-4 sm:p-5"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3.5">
                           <span
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
                             style={{
                               backgroundColor: award.playerColor,
                               color: getContrastTextForColor(award.playerColor),
@@ -481,21 +494,21 @@ export function WrappedScreen({
                             <AwardIcon icon={award.icon} />
                           </span>
                           <div>
-                            <div className="font-mono text-[10px] font-bold text-[#B92B27] uppercase">
+                            <div className="font-mono text-xs font-bold text-[#B92B27] uppercase sm:text-sm">
                               {award.title}
                             </div>
-                            <div className="font-hand text-2xl leading-none font-bold text-[#162442]">
+                            <div className="font-hand text-3xl leading-none font-bold text-[#162442] sm:text-4xl">
                               {award.playerName}
                             </div>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded bg-[#1C2B4B] px-2.5 py-1 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums">
+                        <span className="shrink-0 rounded-md bg-[#1C2B4B] px-3 py-1.5 font-mono text-sm font-bold text-[#F6F1E3] tabular-nums sm:text-base">
                           {award.stat}
                         </span>
                       </div>
                     ))
                   ) : (
-                    <div className="jcard-paper rounded-xl p-4 font-mono text-xs font-bold">
+                    <div className="jcard-paper rounded-xl p-5 font-mono text-sm font-bold">
                       Play more rounds for awards.
                     </div>
                   )}
@@ -504,42 +517,46 @@ export function WrappedScreen({
             )}
 
             {slideIdx === 3 && featuredRound && (
-              <div className="space-y-3.5">
-                <h1 className="font-display text-3xl font-bold uppercase">REPLAY</h1>
+              <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+                <h1 className="shrink-0 text-center font-display text-4xl font-bold uppercase sm:text-5xl">
+                  REPLAY
+                </h1>
 
-                <WalkmanDeck3D
-                  transport={deckTransport}
-                  side={deckSide}
-                  progress={deckProgress}
-                  vuLevel={audioState ? 0.65 : 0}
-                  sideATitle={featuredRound.secretWord || `Track #${featuredRound.roundNumber}`}
-                  sideASubtitle={`SIDE A • ${getPlayer(featuredRound.speakerId)?.name ?? ''}`}
-                  sideAAccent="#22A055"
-                  sideBTitle={`${getPlayer(featuredRound.guesserId)?.name ?? ''} • Final`}
-                  sideBSubtitle={`TRACK #${featuredRound.roundNumber}`}
-                  sideBAccent="#F25C22"
-                  actionEvent={actionEvent}
-                  actionNonce={actionNonce}
-                  onManualFlip={() => {
-                    playMechClick('eject')
-                    triggerWalkman('flip')
-                  }}
-                  heightClass="h-[clamp(195px,28dvh,250px)] sm:h-60"
-                />
+                <div className="flex min-h-[180px] flex-1 flex-col">
+                  <WalkmanDeck3D
+                    transport={deckTransport}
+                    side={deckSide}
+                    progress={deckProgress}
+                    vuLevel={audioState ? 0.65 : 0}
+                    sideATitle={featuredRound.secretWord || `Track #${featuredRound.roundNumber}`}
+                    sideASubtitle={`SIDE A • ${getPlayer(featuredRound.speakerId)?.name ?? ''}`}
+                    sideAAccent="#22A055"
+                    sideBTitle={`${getPlayer(featuredRound.guesserId)?.name ?? ''} • Final`}
+                    sideBSubtitle={`TRACK #${featuredRound.roundNumber}`}
+                    sideBAccent="#F25C22"
+                    actionEvent={actionEvent}
+                    actionNonce={actionNonce}
+                    onManualFlip={() => {
+                      playMechClick('eject')
+                      triggerWalkman('flip')
+                    }}
+                    heightClass="h-full min-h-[180px] flex-1"
+                  />
+                </div>
 
                 <button
                   type="button"
                   onClick={() => playRoundPair(featuredRound)}
-                  className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#F25C22] py-3.5 font-display text-sm font-bold tracking-wider text-white uppercase"
+                  className="piano-key flex w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 bg-[#F25C22] py-4 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-5 sm:text-xl"
                 >
                   {audioState?.roundId === featuredRound.id && audioState.track === 'pair' ? (
                     <>
-                      <Square className="h-4 w-4 fill-current" />
+                      <Square className="h-5 w-5 fill-current" />
                       STOP
                     </>
                   ) : (
                     <>
-                      <Play className="h-4 w-4 fill-current" />
+                      <Play className="h-5 w-5 fill-current" />
                       PLAY ORIGINAL → FINAL
                     </>
                   )}
@@ -548,7 +565,7 @@ export function WrappedScreen({
             )}
           </main>
 
-          <footer className="flex items-center justify-between gap-2.5">
+          <footer className="flex shrink-0 items-center justify-between gap-3">
             <button
               type="button"
               disabled={slideIdx === 0}
@@ -557,9 +574,9 @@ export function WrappedScreen({
                 stopEverything()
                 setSlideIdx((i) => Math.max(0, i - 1))
               }}
-              className="piano-key brushed-aluminum inline-flex cursor-pointer items-center gap-1 px-4 py-3 font-mono text-xs font-bold text-[#142540]"
+              className="piano-key brushed-aluminum inline-flex cursor-pointer items-center gap-1.5 px-5 py-3.5 font-mono text-sm font-bold text-[#142540] sm:text-base"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-5 w-5" />
               PREV
             </button>
 
@@ -571,10 +588,10 @@ export function WrappedScreen({
                   stopEverything()
                   setSlideIdx((i) => i + 1)
                 }}
-                className="piano-key flex flex-1 cursor-pointer items-center justify-center gap-1.5 bg-[#F25C22] py-3 font-display text-sm font-bold tracking-wider text-white uppercase"
+                className="piano-key flex flex-1 cursor-pointer items-center justify-center gap-2 bg-[#F25C22] py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase sm:text-xl"
               >
                 NEXT
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-5 w-5" />
               </button>
             ) : (
               <button
@@ -584,10 +601,10 @@ export function WrappedScreen({
                   stopEverything()
                   setView('vault')
                 }}
-                className="piano-key flex flex-1 cursor-pointer items-center justify-center gap-1.5 bg-[#F25C22] py-3 font-display text-sm font-bold tracking-wider text-white uppercase"
+                className="piano-key flex flex-1 cursor-pointer items-center justify-center gap-2 bg-[#F25C22] py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase sm:text-xl"
               >
                 ALL TRACKS ({rounds.length})
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-5 w-5" />
               </button>
             )}
           </footer>
@@ -597,13 +614,13 @@ export function WrappedScreen({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-3 py-4 sm:max-w-lg sm:px-5 sm:py-6 lg:max-w-6xl lg:px-8">
-      <div className="walkman-shell relative overflow-hidden rounded-[22px] p-3 sm:rounded-[26px] sm:p-4 lg:p-5">
-        <span className="screw-head absolute top-3 left-3" aria-hidden="true" />
-        <span className="screw-head absolute top-3 right-3" aria-hidden="true" />
+    <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col p-1.5 sm:p-3 lg:p-4">
+      <div className="walkman-shell relative flex-1 overflow-hidden rounded-[18px] p-2.5 sm:rounded-[24px] sm:p-4 lg:p-5">
+        <span className="screw-head absolute top-2.5 left-2.5" aria-hidden="true" />
+        <span className="screw-head absolute top-2.5 right-2.5" aria-hidden="true" />
 
-        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 sm:px-4 lg:mb-4">
-          <div className="flex items-center gap-2">
+        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:rounded-2xl sm:px-4 sm:py-2.5 lg:mb-4">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => {
@@ -613,17 +630,17 @@ export function WrappedScreen({
               }}
               aria-label="Back to game"
               title="Back to game"
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[#142540]/35 bg-[#EEF2F7] px-2 font-mono text-[10px] font-bold text-[#142540] hover:bg-white"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#142540]/35 bg-[#EEF2F7] font-mono text-xs font-bold text-[#142540] hover:bg-white sm:h-9 sm:w-auto sm:px-3 sm:text-sm"
             >
-              <ArrowLeft className="h-3.5 w-3.5 stroke-[2.5]" />
+              <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
               <span className="hidden sm:inline">BACK</span>
             </button>
-            <img src="/mascot.png" alt="" className="h-8 w-8 -rotate-6 object-contain" />
+            <img src="/mascot.png" alt="" className="h-9 w-9 -rotate-6 object-contain sm:h-10 sm:w-10" />
             <div>
-              <h1 className="font-display text-lg leading-none font-bold text-[#142540]">
+              <h1 className="font-display text-xl leading-none font-bold text-[#142540] sm:text-2xl">
                 OIBAF WRAPPED
               </h1>
-              <p className="mt-0.5 font-mono text-[10px] font-bold text-[#43526B] tabular-nums">
+              <p className="mt-0.5 font-mono text-xs font-bold text-[#43526B] tabular-nums sm:text-sm">
                 {rounds.length} {rounds.length === 1 ? 'TRACK' : 'TRACKS'} • {accuracyPct}%
               </p>
             </div>
@@ -637,9 +654,9 @@ export function WrappedScreen({
               setSlideIdx(0)
               setView('story')
             }}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#1F4E8C] px-2.5 py-1.5 font-mono text-[10px] font-bold text-white"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#1F4E8C] px-3 py-2 font-mono text-xs font-bold text-white sm:px-3.5 sm:text-sm"
           >
-            <Sparkles className="h-3 w-3" />
+            <Sparkles className="h-4 w-4" />
             STORY
           </button>
         </header>
@@ -647,7 +664,7 @@ export function WrappedScreen({
         {/* Responsive Wrapped Grid: Stacked on Mobile, Sticky 3D Deck + Scrollable J-Card on Desktop */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
           {/* Left Sticky Column: Live 3D Walkman + Master Controls + Final Standings + Footer Actions */}
-          <div className="space-y-3 lg:sticky lg:top-6 lg:col-span-5">
+          <div className="space-y-3 lg:sticky lg:top-5 lg:col-span-5">
             <WalkmanDeck3D
               transport={deckTransport}
               side={deckSide}
@@ -677,25 +694,25 @@ export function WrappedScreen({
                 playMechClick('eject')
                 triggerWalkman('flip')
               }}
-              heightClass="h-[clamp(190px,28dvh,240px)] sm:h-60 lg:h-64"
+              heightClass="h-[clamp(210px,30dvh,280px)] sm:h-72 lg:h-80"
             />
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2.5">
               <button
                 type="button"
                 onClick={toggleMixtape}
-                className={`piano-key col-span-2 flex cursor-pointer items-center justify-center gap-2 py-3 font-display text-xs font-bold tracking-wider text-white uppercase ${
+                className={`piano-key col-span-2 flex cursor-pointer items-center justify-center gap-2 py-3.5 font-display text-base font-bold tracking-wider text-white uppercase sm:text-lg ${
                   playingMixtape ? 'bg-[#E03131]' : 'bg-[#F25C22]'
                 }`}
               >
                 {playingMixtape ? (
                   <>
-                    <Square className="h-4 w-4 fill-current" />
+                    <Square className="h-5 w-5 fill-current" />
                     STOP
                   </>
                 ) : (
                   <>
-                    <Play className="h-4 w-4 fill-current" />
+                    <Play className="h-5 w-5 fill-current" />
                     PLAY ALL ({rounds.length})
                   </>
                 )}
@@ -704,41 +721,41 @@ export function WrappedScreen({
               <button
                 type="button"
                 onClick={handleCopyRecap}
-                className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-1 py-3 font-mono text-[11px] font-bold text-[#142540]"
+                className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-1.5 py-3.5 font-mono text-xs font-bold text-[#142540] sm:text-sm"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-[#16A34A]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-4 w-4 text-[#16A34A]" /> : <Copy className="h-4 w-4" />}
                 <span>{copied ? 'COPIED' : 'COPY'}</span>
               </button>
             </div>
 
-            <div className="jcard-paper rounded-xl p-3.5">
+            <div className="jcard-paper rounded-xl p-4">
               <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B] pb-1">
-                <h2 className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#1C2B4B] uppercase">
-                  <Trophy className="h-3.5 w-3.5 text-[#F25C22]" />
+                <h2 className="flex items-center gap-1.5 font-display text-sm font-bold tracking-wider text-[#1C2B4B] uppercase sm:text-base">
+                  <Trophy className="h-4 w-4 text-[#F25C22]" />
                   STANDINGS
                 </h2>
-                <span className="font-mono text-[10px] font-bold text-[#475569]">CrO2</span>
+                <span className="font-mono text-xs font-bold text-[#475569]">CrO2</span>
               </div>
-              <ul className="space-y-1">
+              <ul className="space-y-1.5">
                 {stats.map((s) => (
                   <li
                     key={s.player.id}
-                    className="flex items-center justify-between rounded bg-[#FFFDF8] px-2.5 py-1.5"
+                    className="flex items-center justify-between rounded-lg bg-[#FFFDF8] px-3 py-2"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 font-mono text-[11px] font-bold text-[#1F4E8C]">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-6 font-mono text-xs font-bold text-[#1F4E8C] sm:text-sm">
                         #{s.rank}
                       </span>
                       <PlayerAvatar name={s.player.name} color={s.player.color} size="xs" />
-                      <span className="font-hand text-xl leading-none font-bold text-[#162442]">
+                      <span className="font-hand text-2xl leading-none font-bold text-[#162442] sm:text-3xl">
                         {s.player.name}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] font-bold text-[#64748B] tabular-nums">
+                      <span className="font-mono text-xs font-bold text-[#64748B] tabular-nums">
                         {s.correctGuesses}/{s.roundsGuessed}
                       </span>
-                      <span className="rounded bg-[#1C2B4B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F6F1E3] tabular-nums">
+                      <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums sm:text-sm">
                         {s.player.score} {s.player.score === 1 ? 'PT' : 'PTS'}
                       </span>
                     </div>
@@ -747,7 +764,7 @@ export function WrappedScreen({
               </ul>
             </div>
 
-            <footer className="hidden grid-cols-2 gap-2 lg:grid">
+            <footer className="hidden grid-cols-2 gap-2.5 lg:grid">
               <button
                 type="button"
                 onClick={() => {
@@ -755,7 +772,7 @@ export function WrappedScreen({
                   stopEverything()
                   onPlayAgainSamePlayers()
                 }}
-                className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#22A055] py-3 font-display text-xs font-bold tracking-wider text-white uppercase"
+                className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#22A055] py-3.5 font-display text-sm font-bold tracking-wider text-white uppercase sm:text-base"
               >
                 <RotateCcw className="h-4 w-4" />
                 PLAY AGAIN
@@ -768,7 +785,7 @@ export function WrappedScreen({
                   stopEverything()
                   onNewParty()
                 }}
-                className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-1.5 py-3 font-display text-xs font-bold tracking-wider text-[#142540] uppercase"
+                className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-2 py-3.5 font-display text-sm font-bold tracking-wider text-[#142540] uppercase sm:text-base"
               >
                 <Users className="h-4 w-4" />
                 NEW CREW
@@ -777,14 +794,14 @@ export function WrappedScreen({
           </div>
 
           {/* Right Column: Full Unfolded J-Card Tracklist */}
-          <div className="jcard-paper rounded-xl p-3.5 sm:p-4 lg:col-span-7">
-            <div className="mb-2.5 border-b-2 border-[#1C2B4B] pb-1">
-              <h2 className="font-display text-xs font-bold tracking-wider text-[#1C2B4B] uppercase">
+          <div className="jcard-paper rounded-xl p-3.5 sm:p-5 lg:col-span-7">
+            <div className="mb-3 border-b-2 border-[#1C2B4B] pb-1">
+              <h2 className="font-display text-sm font-bold tracking-wider text-[#1C2B4B] uppercase sm:text-base">
                 TRACKLIST
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {rounds.map((round) => {
                 const sp = getPlayer(round.speakerId)
                 const gu = getPlayer(round.guesserId)
@@ -804,11 +821,11 @@ export function WrappedScreen({
                 return (
                   <article
                     key={round.id}
-                    className="space-y-2 rounded-lg border border-[#1C2B4B]/30 bg-[#FFFDF8] p-3"
+                    className="space-y-2.5 rounded-xl border border-[#1C2B4B]/30 bg-[#FFFDF8] p-3.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#475569]">
+                        <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-[#475569]">
                           <span>{String(round.roundNumber).padStart(2, '0')}</span>
                           <span>•</span>
                           <span>
@@ -816,7 +833,7 @@ export function WrappedScreen({
                           </span>
                         </div>
                         {round.secretWord.trim() ? (
-                          <h3 className="font-hand text-2xl leading-tight font-bold text-[#162442]">
+                          <h3 className="font-hand text-3xl leading-tight font-bold text-[#162442] sm:text-4xl">
                             &ldquo;{round.secretWord.trim()}&rdquo;
                           </h3>
                         ) : (
@@ -826,31 +843,31 @@ export function WrappedScreen({
                             onChange={(e) => onUpdateRoundWord(round.id, e.target.value)}
                             placeholder="Label (optional)..."
                             maxLength={60}
-                            className="mt-1 w-full rounded border border-[#1C2B4B]/30 bg-[#F6F1E3] px-2 py-1 text-xs font-semibold text-[#162032]"
+                            className="mt-1 w-full rounded-lg border border-[#1C2B4B]/30 bg-[#F6F1E3] px-2.5 py-1.5 text-sm font-semibold text-[#162032]"
                           />
                         )}
                       </div>
                       <span
-                        className={`inline-flex shrink-0 items-center gap-0.5 rounded px-2 py-0.5 font-mono text-[10px] font-bold text-white uppercase ${
+                        className={`inline-flex shrink-0 items-center gap-1 rounded px-2.5 py-1 font-mono text-xs font-bold text-white uppercase ${
                           round.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
                         }`}
                       >
-                        {round.correct ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
+                        {round.correct ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
                         {round.correct ? 'RIGHT' : 'MISS'}
                       </span>
                     </div>
 
-                    <div className="rounded-md bg-[#141923] px-2.5 py-2">
-                      <div className="mb-1 flex items-center justify-between font-mono text-[10px] font-bold text-[#CBD5E1]">
+                    <div className="rounded-lg bg-[#141923] px-3 py-2.5">
+                      <div className="mb-1.5 flex items-center justify-between font-mono text-xs font-bold text-[#CBD5E1]">
                         <button
                           type="button"
                           onClick={() => playSingleTrack(round, 'original')}
                           className="inline-flex cursor-pointer items-center gap-1.5 text-white hover:text-[#F25C22]"
                         >
                           {isOrigPlaying && audioState?.track === 'original' ? (
-                            <Square className="h-3 w-3 fill-current text-[#EF4444]" />
+                            <Square className="h-3.5 w-3.5 fill-current text-[#EF4444]" />
                           ) : (
-                            <Play className="h-3 w-3 fill-current text-[#60A5FA]" />
+                            <Play className="h-3.5 w-3.5 fill-current text-[#60A5FA]" />
                           )}
                           ORIGINAL
                         </button>
@@ -860,21 +877,21 @@ export function WrappedScreen({
                         bars={round.originalClip.peaks}
                         progress={isOrigPlaying ? audioState.progress : 0}
                         accentColor="#60A5FA"
-                        heightClass="h-6"
+                        heightClass="h-7"
                       />
                     </div>
 
-                    <div className="rounded-md bg-[#141923] px-2.5 py-2">
-                      <div className="mb-1 flex items-center justify-between font-mono text-[10px] font-bold text-[#CBD5E1]">
+                    <div className="rounded-lg bg-[#141923] px-3 py-2.5">
+                      <div className="mb-1.5 flex items-center justify-between font-mono text-xs font-bold text-[#CBD5E1]">
                         <button
                           type="button"
                           onClick={() => playSingleTrack(round, 'final')}
                           className="inline-flex cursor-pointer items-center gap-1.5 text-[#FDBA74] hover:text-white"
                         >
                           {isFinalPlaying && audioState?.track === 'final' ? (
-                            <Square className="h-3 w-3 fill-current text-[#F25C22]" />
+                            <Square className="h-3.5 w-3.5 fill-current text-[#F25C22]" />
                           ) : (
-                            <Rewind className="h-3 w-3 text-[#F25C22]" />
+                            <Rewind className="h-3.5 w-3.5 text-[#F25C22]" />
                           )}
                           FINAL AUDIO
                         </button>
@@ -891,22 +908,22 @@ export function WrappedScreen({
                         }
                         direction="reverse"
                         accentColor="#F25C22"
-                        heightClass="h-6"
+                        heightClass="h-7"
                       />
                     </div>
 
                     {showMimic && (
-                      <div className="rounded-md bg-[#141923] px-2.5 py-2">
-                        <div className="mb-1 flex items-center justify-between font-mono text-[10px] font-bold text-[#CBD5E1]">
+                      <div className="rounded-lg bg-[#141923] px-3 py-2.5">
+                        <div className="mb-1.5 flex items-center justify-between font-mono text-xs font-bold text-[#CBD5E1]">
                           <button
                             type="button"
                             onClick={() => playSingleTrack(round, 'mimic')}
                             className="inline-flex cursor-pointer items-center gap-1.5 text-[#FDE047]"
                           >
                             {isMimicPlaying ? (
-                              <Square className="h-3 w-3 fill-current" />
+                              <Square className="h-3.5 w-3.5 fill-current" />
                             ) : (
-                              <Play className="h-3 w-3 fill-current" />
+                              <Play className="h-3.5 w-3.5 fill-current" />
                             )}
                             RAW MIMIC
                           </button>
@@ -916,23 +933,23 @@ export function WrappedScreen({
                           bars={round.mimicClip.peaks}
                           progress={isMimicPlaying ? audioState.progress : 0}
                           accentColor="#FDE047"
-                          heightClass="h-5"
+                          heightClass="h-6"
                         />
                       </div>
                     )}
 
-                    <div className="flex items-center gap-1.5 pt-0.5">
+                    <div className="flex items-center gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={() => playRoundPair(round)}
-                        className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 font-mono text-[11px] font-bold text-white ${
+                        className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-mono text-xs font-bold text-white sm:text-sm ${
                           isPairPlaying ? 'bg-[#E03131]' : 'bg-[#1F4E8C] hover:bg-[#2560AD]'
                         }`}
                       >
                         {isPairPlaying ? (
-                          <Square className="h-3 w-3 fill-current" />
+                          <Square className="h-3.5 w-3.5 fill-current" />
                         ) : (
-                          <Play className="h-3 w-3 fill-current" />
+                          <Play className="h-3.5 w-3.5 fill-current" />
                         )}
                         {isPairPlaying ? 'STOP' : 'ORIG → FINAL'}
                       </button>
@@ -940,9 +957,9 @@ export function WrappedScreen({
                       <button
                         type="button"
                         onClick={() => handleDownloadRoundWav(round)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#1C2B4B]/40 bg-[#F6F1E3] px-2.5 py-1.5 font-mono text-[11px] font-bold text-[#1C2B4B] hover:bg-[#EBE2CA]"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#1C2B4B]/40 bg-[#F6F1E3] px-3 py-2 font-mono text-xs font-bold text-[#1C2B4B] hover:bg-[#EBE2CA] sm:text-sm"
                       >
-                        <Download className="h-3 w-3" />
+                        <Download className="h-3.5 w-3.5" />
                         WAV
                       </button>
 
@@ -954,7 +971,7 @@ export function WrappedScreen({
                             [round.id]: !prev[round.id],
                           }))
                         }
-                        className="cursor-pointer px-1.5 py-1.5 font-mono text-[10px] font-bold text-[#475569] hover:text-[#162032]"
+                        className="cursor-pointer px-2 py-2 font-mono text-xs font-bold text-[#475569] hover:text-[#162032]"
                       >
                         {showMimic ? 'HIDE' : 'RAW'}
                       </button>
@@ -967,7 +984,7 @@ export function WrappedScreen({
         </div>
 
         {/* Mobile/Tablet Footer Actions */}
-        <footer className="mt-3 grid grid-cols-2 gap-2 lg:hidden">
+        <footer className="mt-3.5 grid grid-cols-2 gap-2.5 lg:hidden">
           <button
             type="button"
             onClick={() => {
@@ -975,7 +992,7 @@ export function WrappedScreen({
               stopEverything()
               onPlayAgainSamePlayers()
             }}
-            className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#22A055] py-3 font-display text-xs font-bold tracking-wider text-white uppercase"
+            className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#22A055] py-3.5 font-display text-sm font-bold tracking-wider text-white uppercase sm:text-base"
           >
             <RotateCcw className="h-4 w-4" />
             PLAY AGAIN
@@ -988,7 +1005,7 @@ export function WrappedScreen({
               stopEverything()
               onNewParty()
             }}
-            className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-1.5 py-3 font-display text-xs font-bold tracking-wider text-[#142540] uppercase"
+            className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-2 py-3.5 font-display text-sm font-bold tracking-wider text-[#142540] uppercase sm:text-base"
           >
             <Users className="h-4 w-4" />
             NEW CREW

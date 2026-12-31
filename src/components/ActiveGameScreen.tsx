@@ -459,40 +459,40 @@ export function ActiveGameScreen({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-3 py-3 sm:max-w-lg sm:px-5 sm:py-6 lg:max-w-5xl lg:px-8">
-      <div className="walkman-shell relative overflow-hidden rounded-[22px] p-3 sm:rounded-[26px] sm:p-4 lg:p-5">
-        <span className="screw-head absolute top-3 left-3" aria-hidden="true" />
-        <span className="screw-head absolute top-3 right-3" aria-hidden="true" />
-        <span className="screw-head absolute bottom-3 left-3" aria-hidden="true" />
-        <span className="screw-head absolute right-3 bottom-3" aria-hidden="true" />
+    <div className="mx-auto flex h-dvh w-full max-w-[1440px] flex-col p-1.5 sm:p-3 lg:p-4">
+      <div className="walkman-shell relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] p-2.5 sm:rounded-[24px] sm:p-4 lg:p-5">
+        <span className="screw-head absolute top-2.5 left-2.5" aria-hidden="true" />
+        <span className="screw-head absolute top-2.5 right-2.5" aria-hidden="true" />
+        <span className="screw-head absolute bottom-2.5 left-2.5" aria-hidden="true" />
+        <span className="screw-head absolute right-2.5 bottom-2.5" aria-hidden="true" />
 
         {/* Brushed Aluminum Top Bar */}
-        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-1.5 rounded-2xl px-2.5 py-2 sm:px-4 lg:mb-4">
-          <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+        <header className="brushed-aluminum mb-2 flex shrink-0 items-center justify-between gap-1.5 rounded-xl px-2.5 py-1.5 sm:mb-3 sm:rounded-2xl sm:px-4 sm:py-2 lg:mb-4">
+          <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleBackClick}
               aria-label={`Back to ${backLabel}`}
               title={`Back to ${backLabel}`}
-              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#142540]/35 bg-[#EEF2F7] font-mono text-[10px] font-bold text-[#142540] hover:bg-white sm:w-auto sm:px-2"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#142540]/35 bg-[#EEF2F7] font-mono text-xs font-bold text-[#142540] hover:bg-white sm:h-9 sm:w-auto sm:px-2.5 sm:text-sm"
             >
-              <ArrowLeft className="h-3.5 w-3.5 stroke-[2.5]" />
+              <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
               <span className="hidden sm:inline">{backLabel}</span>
             </button>
             <img
               src="/mascot.png"
               alt="Oibaf"
-              className="h-6 w-6 shrink-0 -rotate-6 object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)] sm:h-7 sm:w-7"
+              className="h-7 w-7 shrink-0 -rotate-6 object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)] sm:h-9 sm:w-9"
             />
-            <span className="hidden font-display text-base leading-none font-bold text-[#142540] min-[410px]:inline">
+            <span className="hidden font-display text-lg leading-none font-bold text-[#142540] min-[420px]:inline sm:text-2xl">
               OIBAF
             </span>
-            <span className="whitespace-nowrap rounded bg-[#142540] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F5EFE0] tabular-nums">
+            <span className="whitespace-nowrap rounded bg-[#142540] px-2 py-0.5 font-mono text-xs font-bold text-[#F5EFE0] tabular-nums sm:text-sm">
               R{roundNumber}
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -501,9 +501,9 @@ export function ActiveGameScreen({
                 setMechSfxMuted(next)
               }}
               aria-label={sfxMuted ? 'Unmute button clicks' : 'Mute button clicks'}
-              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#142540]/30 bg-[#EEF2F7] text-[#142540] hover:bg-white"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#142540]/30 bg-[#EEF2F7] text-[#142540] hover:bg-white sm:h-9 sm:w-9"
             >
-              {sfxMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+              {sfxMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
 
             <button
@@ -512,51 +512,67 @@ export function ActiveGameScreen({
                 playMechClick('press')
                 setShowScoreboard((v) => !v)
               }}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-[#142540]/35 bg-[#EEF2F7] px-2 py-1 font-mono text-[11px] font-bold text-[#142540] hover:bg-white sm:px-2.5"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#142540]/35 bg-[#EEF2F7] px-2.5 font-mono text-xs font-bold text-[#142540] hover:bg-white sm:h-9 sm:px-3 sm:text-sm"
             >
-              <Trophy className="h-3 w-3 text-[#F25C22]" />
+              <Trophy className="h-3.5 w-3.5 text-[#F25C22] sm:h-4 sm:w-4" />
               <span>PTS</span>
               {showScoreboard ? (
-                <ChevronUp className="h-3 w-3" />
+                <ChevronUp className="h-3.5 w-3.5" />
               ) : (
-                <ChevronDown className="h-3 w-3" />
+                <ChevronDown className="h-3.5 w-3.5" />
               )}
             </button>
 
             <button
               type="button"
               onClick={handleEndButton}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] font-bold sm:px-2.5 ${
+              className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 font-mono text-xs font-bold sm:h-9 sm:px-3 sm:text-sm ${
                 rounds.length > 0
                   ? 'bg-[#E03131] text-white hover:bg-[#F03E3E]'
                   : 'bg-[#142540] text-[#F5EFE0]'
               }`}
             >
-              <Disc3 className="h-3 w-3" />
+              <Disc3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>{rounds.length > 0 ? 'END' : 'LOBBY'}</span>
             </button>
           </div>
         </header>
 
-        {/* Scoreboard Drawer */}
+        {/* Scoreboard Overlay Drawer (floats over deck so it never causes scroll) */}
         {showScoreboard && (
-          <section aria-label="Scoreboard" className="jcard-paper animate-deck-in mb-3 rounded-xl p-3">
-            <ul className="space-y-1">
+          <section
+            aria-label="Scoreboard"
+            className="jcard-paper animate-deck-in absolute inset-x-2.5 top-[58px] z-30 max-h-[60dvh] overflow-y-auto rounded-xl p-3.5 shadow-2xl sm:inset-x-4 sm:top-[72px] lg:left-auto lg:right-5 lg:w-[420px]"
+          >
+            <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B] pb-1">
+              <span className="font-display text-sm font-bold text-[#1C2B4B] uppercase">
+                STANDINGS • R{roundNumber}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowScoreboard(false)}
+                aria-label="Close scoreboard"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-[#1C2B4B]/10 text-[#1C2B4B]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <ul className="space-y-1.5">
               {sortedPlayers.map((p, idx) => (
                 <li
                   key={p.id}
-                  className="flex items-center justify-between rounded bg-[#FFFDF8]/90 px-2.5 py-1.5"
+                  className="flex items-center justify-between rounded-lg bg-[#FFFDF8]/95 px-3 py-2"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 font-mono text-[11px] font-bold text-[#475569] tabular-nums">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-5 font-mono text-xs font-bold text-[#475569] tabular-nums">
                       #{idx + 1}
                     </span>
                     <PlayerAvatar name={p.name} color={p.color} size="xs" />
-                    <span className="font-hand text-xl leading-none font-bold text-[#162442]">
+                    <span className="font-hand text-2xl leading-none font-bold text-[#162442]">
                       {p.name}
                     </span>
                   </div>
-                  <span className="rounded bg-[#1C2B4B] px-2 py-0.5 font-mono text-[11px] font-bold text-[#F6F1E3] tabular-nums">
+                  <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums">
                     {p.score} {p.score === 1 ? 'PT' : 'PTS'}
                   </span>
                 </li>
@@ -565,31 +581,31 @@ export function ActiveGameScreen({
           </section>
         )}
 
-        {/* End Game Confirmation */}
+        {/* End Game Confirmation Overlay */}
         {confirmEnd && (
           <div
             role="dialog"
             aria-label="End game confirmation"
-            className="machined-slate animate-deck-in mb-3 rounded-xl border border-[#F25C22]/60 p-3.5"
+            className="machined-slate animate-deck-in absolute inset-x-2.5 top-[58px] z-30 rounded-xl border border-[#F25C22]/70 p-4 shadow-2xl sm:inset-x-4 sm:top-[72px] lg:left-auto lg:right-5 lg:w-[420px]"
           >
-            <p className="font-display text-sm font-bold text-white">
+            <p className="font-display text-lg font-bold text-white">
               End game ({rounds.length} {rounds.length === 1 ? 'round' : 'rounds'})?
             </p>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   stopAllPlayback()
                   onEndGame()
                 }}
-                className="piano-key flex-1 cursor-pointer bg-[#F25C22] px-3 py-2 font-display text-xs font-bold text-white uppercase"
+                className="piano-key flex-1 cursor-pointer bg-[#F25C22] px-4 py-2.5 font-display text-base font-bold text-white uppercase"
               >
                 Open Wrapped
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmEnd(false)}
-                className="piano-key cursor-pointer bg-[#334155] px-3 py-2 text-xs font-bold text-white"
+                className="piano-key cursor-pointer bg-[#334155] px-4 py-2.5 text-sm font-bold text-white"
               >
                 Cancel
               </button>
@@ -597,10 +613,10 @@ export function ActiveGameScreen({
           </div>
         )}
 
-        {/* Responsive Stage: 1-col Mobile/Tablet Portrait, 2-col Desktop Studio Layout */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-start lg:gap-5">
+        {/* Full-Height Responsive Stage: Flex-Column on Mobile (Zero Scroll), 2-Column Studio Deck on Desktop */}
+        <div className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-3 lg:grid lg:grid-cols-12 lg:gap-5">
           {/* LEFT COLUMN: FULL REACTIVE 3D WALKMAN + VU/COUNTER */}
-          <div className="space-y-2.5 lg:col-span-7">
+          <div className="flex min-h-[155px] flex-1 flex-col gap-2 lg:col-span-7 lg:min-h-0 lg:gap-3">
             <WalkmanDeck3D
               transport={cassetteTransport}
               side={cassetteSide}
@@ -618,12 +634,12 @@ export function ActiveGameScreen({
                 playMechClick('eject')
                 triggerWalkman('flip')
               }}
-              heightClass="h-[clamp(190px,29dvh,245px)] sm:h-64 lg:h-[360px]"
+              heightClass="h-full min-h-[120px] flex-1"
             />
 
             {/* Mechanical Tape Counter + 14-LED VU Peak Meter */}
-            <div className="machined-slate flex items-center gap-3 rounded-xl px-3 py-2">
-              <div className="tape-counter rounded px-2 py-1 font-mono text-xs font-bold tracking-wider text-[#F8FAFC] tabular-nums">
+            <div className="machined-slate flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
+              <div className="tape-counter rounded px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-[#F8FAFC] tabular-nums sm:text-base lg:text-lg">
                 {formatTime(counterSeconds)}
               </div>
               <div className="flex-1">
@@ -637,670 +653,677 @@ export function ActiveGameScreen({
           </div>
 
           {/* RIGHT COLUMN: PHASE CONTROLS */}
-          <main key={phase} className="animate-deck-in space-y-2.5 lg:col-span-5">
-          {/* PHASE 1: SPEAKER RECORDS SIDE A */}
-          {phase === 'record-original' && (
-            <>
-              <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2">
-                <div className="flex items-center gap-2.5">
-                  <PlayerAvatar name={speaker.name} color={speaker.color} size="sm" />
-                  <h1 className="font-display text-sm font-bold text-white">
-                    {speaker.name} <span className="text-[#94A3B8]">→</span> {guesser.name}
-                  </h1>
-                </div>
-                {players.length > 2 && !originalClip && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPairPicker((v) => !v)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#475569] bg-[#1E293B] px-2 py-1 font-mono text-[10px] font-bold text-[#E2E8F0] hover:bg-[#334155]"
-                  >
-                    <ArrowRightLeft className="h-3 w-3" />
-                    SWAP
-                  </button>
-                )}
-              </div>
-
-              {showPairPicker && (
-                <div className="machined-slate grid grid-cols-2 gap-2 rounded-xl p-3">
-                  <label className="text-[10px] font-bold text-[#94A3B8]">
-                    SPEAKER
-                    <select
-                      value={speakerId}
-                      onChange={(e) => {
-                        const nextSp = e.target.value
-                        const nextGu =
-                          nextSp === guesserId
-                            ? (players.find((p) => p.id !== nextSp)?.id ?? guesserId)
-                            : guesserId
-                        onChangePair(nextSp, nextGu)
-                      }}
-                      className="mt-1 w-full rounded bg-[#0F172A] px-2 py-1.5 text-xs font-semibold text-white"
-                    >
-                      {players.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="text-[10px] font-bold text-[#94A3B8]">
-                    GUESSER
-                    <select
-                      value={guesserId}
-                      onChange={(e) => {
-                        const nextGu = e.target.value
-                        const nextSp =
-                          nextGu === speakerId
-                            ? (players.find((p) => p.id !== nextGu)?.id ?? speakerId)
-                            : speakerId
-                        onChangePair(nextSp, nextGu)
-                      }}
-                      className="mt-1 w-full rounded bg-[#0F172A] px-2 py-1.5 text-xs font-semibold text-white"
-                    >
-                      {players.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              )}
-
-              {/* Category selector + Cue input + HOT LINE Idea key */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <label htmlFor="turn-category-select" className="sr-only">
-                    Prompt category
-                  </label>
-                  <select
-                    id="turn-category-select"
-                    value={category}
-                    onChange={(e) => {
-                      playMechClick('press')
-                      onSelectCategory(e.target.value as CategoryId)
-                    }}
-                    className="min-w-0 flex-1 cursor-pointer rounded-lg border border-[#3B465E] bg-[#0F141F] px-2.5 py-2 font-mono text-xs font-semibold text-[#E2E8F0] focus:border-[#F25C22] focus:outline-none"
-                  >
-                    {PROMPT_CATEGORIES.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={loadingIdea}
-                    onClick={handleGenerateIdea}
-                    title={
-                      ideaSource === 'ai'
-                        ? 'Live Gemini suggestion'
-                        : ideaSource === 'local'
-                          ? 'Offline fallback suggestion'
-                          : 'Generate suggestion'
-                    }
-                    className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-[#F25C22] px-3 py-2 font-mono text-xs font-bold text-white uppercase"
-                  >
-                    {loadingIdea ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Dices className="h-3.5 w-3.5" />
-                    )}
-                    <span>IDEA</span>
-                    <span
-                      aria-label={
-                        ideaSource === 'ai'
-                          ? 'Generated by Gemini AI'
-                          : ideaSource === 'local'
-                            ? 'Local fallback list'
-                            : 'Idle'
-                      }
-                      className="inline-flex items-center gap-1 rounded bg-[#11151D]/35 px-1.5 py-0.5 text-[9px] tracking-wider"
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full transition-all ${
-                          ideaSource === 'ai'
-                            ? 'bg-[#22C55E] shadow-[0_0_6px_#22C55E]'
-                            : ideaSource === 'local'
-                              ? 'bg-[#F59E0B] shadow-[0_0_5px_#F59E0B]'
-                              : 'bg-[#CBD5E1]/40'
-                        }`}
-                      />
-                      AI
-                    </span>
-                  </button>
-                </div>
-
-                <label htmlFor="secret-word-input" className="sr-only">
-                  Word or phrase (optional)
-                </label>
-                <input
-                  id="secret-word-input"
-                  type="text"
-                  value={secretWord}
-                  onChange={(e) => {
-                    onChangeSecretWord(e.target.value)
-                    if (ideaSource) setIdeaSource(null)
-                  }}
-                  placeholder="Word / phrase (optional)..."
-                  maxLength={60}
-                  autoComplete="off"
-                  className="w-full rounded-xl border border-[#3B465E] bg-[#0F141F] px-3 py-2.5 text-sm font-semibold text-[#F8FAFC] placeholder:text-[#64748B] focus:border-[#F25C22] focus:outline-none"
-                />
-              </div>
-
-              {recError && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-[#EF4444]/60 bg-[#450A0A]/80 px-3 py-2 text-xs font-medium text-[#FECACA]"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
-                  <span>{recError}</span>
-                </div>
-              )}
-
-              {!originalClip ? (
-                <button
-                  type="button"
-                  data-latched={isRecording}
-                  disabled={isProcessing}
-                  onClick={() => handleToggleRecord('original')}
-                  className={`piano-key flex w-full cursor-pointer flex-col items-center justify-center gap-1 py-4 ${
-                    isRecording
-                      ? 'bg-[#B91C1C] text-white'
-                      : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 font-display text-lg font-bold tracking-wider uppercase">
-                    {isRecording ? (
-                      <>
-                        <Square className="h-5 w-5 fill-current" />
-                        <span>STOP</span>
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-5 w-5 stroke-[2.5]" />
-                        <span>{isProcessing ? 'PROCESSING...' : 'REC SIDE A'}</span>
-                      </>
+          <main
+            key={phase}
+            className="animate-deck-in flex shrink-0 flex-col gap-2 sm:gap-3 lg:col-span-5 lg:min-h-0 lg:justify-between lg:overflow-y-auto"
+          >
+            <div className="space-y-2 sm:space-y-3">
+              {/* PHASE 1: SPEAKER RECORDS SIDE A */}
+              {phase === 'record-original' && (
+                <>
+                  <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <PlayerAvatar name={speaker.name} color={speaker.color} size="sm" />
+                      <h1 className="truncate font-display text-base font-bold text-white sm:text-xl lg:text-2xl">
+                        {speaker.name} <span className="text-[#94A3B8]">→</span> {guesser.name}
+                      </h1>
+                    </div>
+                    {players.length > 2 && !originalClip && (
+                      <button
+                        type="button"
+                        onClick={() => setShowPairPicker((v) => !v)}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#475569] bg-[#1E293B] px-2.5 py-1.5 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#334155] sm:text-sm"
+                      >
+                        <ArrowRightLeft className="h-3.5 w-3.5" />
+                        SWAP
+                      </button>
                     )}
                   </div>
-                  <span className="key-ridges mt-1 h-1.5 w-24 rounded-full opacity-70" />
-                </button>
-              ) : (
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      data-latched={playingSlot === 'original'}
-                      onClick={() => togglePlay('original', originalClip.buffer)}
-                      className="piano-key brushed-aluminum flex cursor-pointer flex-col items-center justify-center gap-1 py-3 font-mono text-[11px] font-bold text-[#142540]"
-                    >
-                      {playingSlot === 'original' ? (
-                        <Square className="h-4 w-4 fill-current text-[#E03131]" />
-                      ) : (
-                        <Play className="h-4 w-4 fill-current" />
-                      )}
-                      <span>{playingSlot === 'original' ? 'STOP' : 'PLAY A'}</span>
-                    </button>
 
-                    <button
-                      type="button"
-                      data-latched={playingSlot === 'original-reversed'}
-                      onClick={() => togglePlay('original-reversed', originalClip.reversedBuffer)}
-                      className="piano-key flex cursor-pointer flex-col items-center justify-center gap-1 bg-[#F25C22] py-3 font-mono text-[11px] font-bold text-white"
-                    >
-                      {playingSlot === 'original-reversed' ? (
-                        <Square className="h-4 w-4 fill-current" />
-                      ) : (
-                        <Rewind className="h-4 w-4 stroke-[2.5]" />
-                      )}
-                      <span>{playingSlot === 'original-reversed' ? 'STOP' : 'REV PLAY'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playMechClick('stop')
-                        stopAllPlayback()
-                        onClearOriginal()
-                      }}
-                      className="piano-key flex cursor-pointer flex-col items-center justify-center gap-1 bg-[#2D3648] py-3 font-mono text-[11px] font-bold text-[#E2E8F0]"
-                    >
-                      <RotateCcw className="h-4 w-4" />
-                      <span>REDO</span>
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playMechClick('eject')
-                      stopAllPlayback()
-                      onProceedToHandoff()
-                    }}
-                    className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#22A055] px-5 py-3.5 font-display text-base font-bold tracking-wider text-white uppercase"
-                  >
-                    <Eject className="h-5 w-5" />
-                    <span>PASS TO {guesser.name}</span>
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* PHASE 2: HANDOFF (3D DOOR OPENS & FLIPS K7 TO SIDE B!) */}
-          {phase === 'handoff' && (
-            <div className="machined-slate space-y-4 rounded-2xl p-4 text-center">
-              <div className="flex flex-col items-center gap-2">
-                <PlayerAvatar name={guesser.name} color={guesser.color} size="lg" />
-                <h1 className="font-display text-xl font-bold text-white uppercase">
-                  Pass to {guesser.name}
-                </h1>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  playMechClick('press')
-                  onGuesserReady()
-                }}
-                className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#22A055] px-5 py-3.5 font-display text-base font-bold tracking-wider text-white uppercase"
-              >
-                <Play className="h-5 w-5 fill-current" />
-                <span>START SIDE B</span>
-              </button>
-            </div>
-          )}
-
-          {/* PHASE 3: GUESSER LISTENS REVERSED & RECORDS SIDE B */}
-          {phase === 'record-mimic' && originalClip && (
-            <>
-              <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2">
-                <div className="flex items-center gap-2.5">
-                  <PlayerAvatar name={guesser.name} color={guesser.color} size="sm" />
-                  <h1 className="font-display text-sm font-bold text-white">
-                    {guesser.name} • Side B
-                  </h1>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playMechClick('press')
-                    setSlowMode((s) => !s)
-                  }}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10px] font-bold ${
-                    slowMode
-                      ? 'border-[#F59E0B] bg-[#F59E0B] text-[#11151D]'
-                      : 'border-[#475569] bg-[#1E293B] text-[#CBD5E1]'
-                  }`}
-                >
-                  <Gauge className="h-3 w-3" />
-                  {slowMode ? '0.8×' : '1.0×'}
-                </button>
-              </div>
-
-              <button
-                type="button"
-                data-latched={playingSlot === 'original-reversed'}
-                onClick={() =>
-                  togglePlay('original-reversed', originalClip.reversedBuffer, {
-                    rate: slowMode ? 0.8 : 1,
-                    onStart: onIncrementReversedReplay,
-                  })
-                }
-                className="piano-key flex w-full cursor-pointer items-center justify-between bg-[#F25C22] px-4 py-3.5 text-white"
-              >
-                <span className="flex items-center gap-2 font-display text-sm font-bold tracking-wider uppercase">
-                  {playingSlot === 'original-reversed' ? (
-                    <Square className="h-4 w-4 fill-current" />
-                  ) : (
-                    <Rewind className="h-4 w-4 stroke-[2.75]" />
+                  {showPairPicker && (
+                    <div className="machined-slate grid grid-cols-2 gap-2.5 rounded-xl p-3">
+                      <label className="text-xs font-bold text-[#CBD5E1]">
+                        SPEAKER
+                        <select
+                          value={speakerId}
+                          onChange={(e) => {
+                            const nextSp = e.target.value
+                            const nextGu =
+                              nextSp === guesserId
+                                ? (players.find((p) => p.id !== nextSp)?.id ?? guesserId)
+                                : guesserId
+                            onChangePair(nextSp, nextGu)
+                          }}
+                          className="mt-1 w-full rounded-lg bg-[#0F172A] px-2.5 py-2 text-sm font-semibold text-white"
+                        >
+                          {players.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="text-xs font-bold text-[#CBD5E1]">
+                        GUESSER
+                        <select
+                          value={guesserId}
+                          onChange={(e) => {
+                            const nextGu = e.target.value
+                            const nextSp =
+                              nextGu === speakerId
+                                ? (players.find((p) => p.id !== nextGu)?.id ?? speakerId)
+                                : speakerId
+                            onChangePair(nextSp, nextGu)
+                          }}
+                          className="mt-1 w-full rounded-lg bg-[#0F172A] px-2.5 py-2 text-sm font-semibold text-white"
+                        >
+                          {players.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                   )}
-                  {playingSlot === 'original-reversed' ? 'STOP' : 'PLAY REVERSED'}
-                </span>
-                <span className="rounded bg-[#11151D]/35 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums">
-                  {reversedReplays}×
-                </span>
-              </button>
 
-              {recError && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-[#EF4444]/60 bg-[#450A0A]/80 px-3 py-2 text-xs font-medium text-[#FECACA]"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
-                  <span>{recError}</span>
-                </div>
-              )}
+                  {/* Category selector + Cue input + HOT LINE Idea key */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="turn-category-select" className="sr-only">
+                        Prompt category
+                      </label>
+                      <select
+                        id="turn-category-select"
+                        value={category}
+                        onChange={(e) => {
+                          playMechClick('press')
+                          onSelectCategory(e.target.value as CategoryId)
+                        }}
+                        className="min-w-0 flex-1 cursor-pointer rounded-xl border border-[#3B465E] bg-[#0F141F] px-2.5 py-2.5 font-mono text-[13px] font-semibold text-[#F8FAFC] focus:border-[#F25C22] focus:outline-none sm:px-3 sm:text-base"
+                      >
+                        {PROMPT_CATEGORIES.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={loadingIdea}
+                        onClick={handleGenerateIdea}
+                        title={
+                          ideaSource === 'ai'
+                            ? 'Live Gemini suggestion'
+                            : ideaSource === 'local'
+                              ? 'Offline fallback suggestion'
+                              : 'Generate suggestion'
+                        }
+                        className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-[#F25C22] px-2.5 py-2.5 font-mono text-sm font-bold text-white uppercase sm:px-4 sm:text-base"
+                      >
+                        {loadingIdea ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Dices className="h-4 w-4" />
+                        )}
+                        <span>IDEA</span>
+                        <span
+                          aria-label={
+                            ideaSource === 'ai'
+                              ? 'Generated by Gemini AI'
+                              : ideaSource === 'local'
+                                ? 'Local fallback list'
+                                : 'Idle'
+                          }
+                          className="inline-flex items-center gap-1 rounded bg-[#11151D]/35 px-1.5 py-0.5 text-[10px] tracking-wider sm:text-xs"
+                        >
+                          <span
+                            className={`h-2 w-2 rounded-full transition-all ${
+                              ideaSource === 'ai'
+                                ? 'bg-[#22C55E] shadow-[0_0_6px_#22C55E]'
+                                : ideaSource === 'local'
+                                  ? 'bg-[#F59E0B] shadow-[0_0_5px_#F59E0B]'
+                                  : 'bg-[#CBD5E1]/40'
+                            }`}
+                          />
+                          AI
+                        </span>
+                      </button>
+                    </div>
 
-              {!mimicClip ? (
-                <button
-                  type="button"
-                  data-latched={isRecording}
-                  disabled={isProcessing}
-                  onClick={() => handleToggleRecord('mimic')}
-                  className={`piano-key flex w-full cursor-pointer flex-col items-center justify-center gap-1 py-4 ${
-                    isRecording
-                      ? 'bg-[#B91C1C] text-white'
-                      : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 font-display text-base font-bold tracking-wider uppercase">
-                    {isRecording ? (
-                      <>
-                        <Square className="h-5 w-5 fill-current" />
-                        <span>STOP</span>
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-5 w-5 stroke-[2.5]" />
-                        <span>{isProcessing ? 'PROCESSING...' : 'REC SIDE B'}</span>
-                      </>
-                    )}
-                  </div>
-                  <span className="key-ridges mt-1 h-1.5 w-24 rounded-full opacity-70" />
-                </button>
-              ) : (
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      data-latched={playingSlot === 'mimic'}
-                      onClick={() => togglePlay('mimic', mimicClip.buffer)}
-                      className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-1.5 py-3 font-mono text-xs font-bold text-[#142540]"
-                    >
-                      {playingSlot === 'mimic' ? (
-                        <Square className="h-3.5 w-3.5 fill-current text-[#E03131]" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5 fill-current" />
-                      )}
-                      <span>{playingSlot === 'mimic' ? 'STOP' : 'PLAY B'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playMechClick('stop')
-                        stopAllPlayback()
-                        onClearMimic()
+                    <label htmlFor="secret-word-input" className="sr-only">
+                      Word or phrase (optional)
+                    </label>
+                    <input
+                      id="secret-word-input"
+                      type="text"
+                      value={secretWord}
+                      onChange={(e) => {
+                        onChangeSecretWord(e.target.value)
+                        if (ideaSource) setIdeaSource(null)
                       }}
-                      className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#2D3648] py-3 font-mono text-xs font-bold text-[#E2E8F0]"
+                      placeholder="Word / phrase (optional)..."
+                      maxLength={60}
+                      autoComplete="off"
+                      className="w-full rounded-xl border border-[#3B465E] bg-[#0F141F] px-3.5 py-2.5 text-base font-semibold text-[#F8FAFC] placeholder:text-[#64748B] focus:border-[#F25C22] focus:outline-none sm:py-3 sm:text-lg"
+                    />
+                  </div>
+
+                  {recError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-[#EF4444]/60 bg-[#450A0A]/80 px-3 py-2 text-sm font-medium text-[#FECACA]"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>REDO</span>
-                    </button>
-                  </div>
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
+                      <span>{recError}</span>
+                    </div>
+                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playMechClick('eject')
-                      stopAllPlayback()
-                      onProceedToGuess()
-                    }}
-                    className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#22A055] px-5 py-3.5 font-display text-base font-bold tracking-wider text-white uppercase"
-                  >
-                    <Rewind className="h-5 w-5 stroke-[2.75]" />
-                    <span>REVERSE &amp; GUESS</span>
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* PHASE 4: REVERSE AGAIN, GUESS ALOUD & SCORE */}
-          {phase === 'guess-verdict' && originalClip && mimicClip && (
-            <>
-              <div className="machined-slate flex items-center gap-2.5 rounded-xl px-3 py-2">
-                <PlayerAvatar name={guesser.name} color={guesser.color} size="sm" />
-                <h1 className="font-display text-sm font-bold text-white">
-                  {guesser.name}&apos;s Guess
-                </h1>
-              </div>
-
-              <button
-                type="button"
-                data-latched={playingSlot === 'final-reversed'}
-                onClick={() =>
-                  togglePlay('final-reversed', mimicClip.reversedBuffer, {
-                    onStart: onIncrementFinalReplay,
-                  })
-                }
-                className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#F25C22] px-4 py-4 font-display text-base font-bold tracking-wider text-white uppercase"
-              >
-                {playingSlot === 'final-reversed' ? (
-                  <>
-                    <Square className="h-5 w-5 fill-current" />
-                    <span>STOP</span>
-                  </>
-                ) : (
-                  <>
-                    <Rewind className="h-5 w-5 stroke-[2.75]" />
-                    <span>PLAY FINAL REVERSED</span>
-                  </>
-                )}
-              </button>
-
-              {!revealed ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playMechClick('press')
-                    setRevealed(true)
-                  }}
-                  className="piano-key brushed-aluminum flex w-full cursor-pointer items-center justify-center gap-2 py-2.5 font-mono text-xs font-bold text-[#142540] uppercase"
-                >
-                  <Eye className="h-4 w-4" />
-                  <span>REVEAL SIDE A</span>
-                </button>
-              ) : (
-                <div className="jcard-paper space-y-2.5 rounded-xl p-3">
-                  <div>
-                    <span className="font-mono text-[10px] font-bold text-[#475569] uppercase">
-                      SIDE A ({speaker.name})
-                    </span>
-                    {secretWord.trim() ? (
-                      <p className="font-hand text-3xl leading-tight font-bold text-[#1C2B4B]">
-                        &ldquo;{secretWord.trim()}&rdquo;
-                      </p>
-                    ) : (
-                      <input
-                        type="text"
-                        value={secretWord}
-                        onChange={(e) => onChangeSecretWord(e.target.value)}
-                        placeholder="Label for Wrapped (optional)..."
-                        maxLength={60}
-                        className="mt-1 w-full rounded border border-[#1C2B4B]/40 bg-[#FFFDF8] px-2.5 py-1.5 text-xs font-semibold text-[#162032]"
-                      />
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  {!originalClip ? (
                     <button
                       type="button"
-                      onClick={() => togglePlay('original', originalClip.buffer)}
-                      className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#1F4E8C] py-2 font-mono text-[11px] font-bold text-white"
-                    >
-                      {playingSlot === 'original' ? (
-                        <Square className="h-3 w-3 fill-current" />
-                      ) : (
-                        <Play className="h-3 w-3 fill-current" />
-                      )}
-                      SIDE A
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        toggleBeforeAfter(originalClip.buffer, mimicClip.reversedBuffer)
-                      }
-                      className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#F25C22] py-2 font-mono text-[11px] font-bold text-white"
-                    >
-                      {playingSlot === 'before-after' ? (
-                        <Square className="h-3 w-3 fill-current" />
-                      ) : (
-                        <Play className="h-3 w-3 fill-current" />
-                      )}
-                      {playingSlot === 'before-after' ? 'STOP' : 'A → B'}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playMechClick('stop')
-                    stopAllPlayback()
-                    triggerWalkman('miss')
-                    onMarkVerdict(false)
-                  }}
-                  className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#E03131] py-3.5 font-display text-sm font-bold text-white uppercase"
-                >
-                  <X className="h-5 w-5 stroke-[3]" />
-                  <span>MISSED (0)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playMechClick('press')
-                    stopAllPlayback()
-                    triggerWalkman('win')
-                    onMarkVerdict(true)
-                  }}
-                  className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#22A055] py-3.5 font-display text-sm font-bold text-white uppercase"
-                >
-                  <Check className="h-5 w-5 stroke-[3]" />
-                  <span>GOT IT (+1)</span>
-                </button>
-              </div>
-            </>
-          )}
-
-          {/* PHASE 5: ROUND SUMMARY */}
-          {phase === 'round-summary' && lastCompletedRound && (
-            <>
-              <div className="jcard-paper space-y-2.5 rounded-xl p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] font-bold text-white uppercase ${
-                        lastCompletedRound.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
+                      data-latched={isRecording}
+                      disabled={isProcessing}
+                      onClick={() => handleToggleRecord('original')}
+                      className={`piano-key flex w-full cursor-pointer flex-col items-center justify-center gap-1 py-4 sm:py-5 ${
+                        isRecording
+                          ? 'bg-[#B91C1C] text-white'
+                          : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
                       }`}
                     >
-                      {lastCompletedRound.correct ? '+1 PT' : '0 PTS'}
-                    </span>
-                    <h1 className="font-display text-base font-bold text-[#162032]">
-                      {lastCompletedRound.correct ? `${guesser.name} got it` : `${guesser.name} missed`}
+                      <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-wider uppercase sm:text-2xl">
+                        {isRecording ? (
+                          <>
+                            <Square className="h-6 w-6 fill-current" />
+                            <span>STOP</span>
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-6 w-6 stroke-[2.5]" />
+                            <span>{isProcessing ? 'PROCESSING...' : 'REC SIDE A'}</span>
+                          </>
+                        )}
+                      </div>
+                      <span className="key-ridges mt-1 h-1.5 w-28 rounded-full opacity-70" />
+                    </button>
+                  ) : (
+                    <div className="space-y-2 sm:space-y-2.5">
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          data-latched={playingSlot === 'original'}
+                          onClick={() => togglePlay('original', originalClip.buffer)}
+                          className="piano-key brushed-aluminum flex cursor-pointer flex-col items-center justify-center gap-1 py-2.5 font-mono text-xs font-bold text-[#142540] sm:py-3 sm:text-sm"
+                        >
+                          {playingSlot === 'original' ? (
+                            <Square className="h-4 w-4 fill-current text-[#E03131]" />
+                          ) : (
+                            <Play className="h-4 w-4 fill-current" />
+                          )}
+                          <span>{playingSlot === 'original' ? 'STOP' : 'PLAY A'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-latched={playingSlot === 'original-reversed'}
+                          onClick={() => togglePlay('original-reversed', originalClip.reversedBuffer)}
+                          className="piano-key flex cursor-pointer flex-col items-center justify-center gap-1 bg-[#F25C22] py-2.5 font-mono text-xs font-bold text-white sm:py-3 sm:text-sm"
+                        >
+                          {playingSlot === 'original-reversed' ? (
+                            <Square className="h-4 w-4 fill-current" />
+                          ) : (
+                            <Rewind className="h-4 w-4 stroke-[2.5]" />
+                          )}
+                          <span>{playingSlot === 'original-reversed' ? 'STOP' : 'REV PLAY'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playMechClick('stop')
+                            stopAllPlayback()
+                            onClearOriginal()
+                          }}
+                          className="piano-key flex cursor-pointer flex-col items-center justify-center gap-1 bg-[#2D3648] py-2.5 font-mono text-xs font-bold text-[#E2E8F0] sm:py-3 sm:text-sm"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                          <span>REDO</span>
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playMechClick('eject')
+                          stopAllPlayback()
+                          onProceedToHandoff()
+                        }}
+                        className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#22A055] px-5 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-4 sm:text-xl"
+                      >
+                        <Eject className="h-5 w-5 sm:h-6 sm:w-6" />
+                        <span>PASS TO {guesser.name}</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* PHASE 2: HANDOFF (3D DOOR OPENS & FLIPS K7 TO SIDE B!) */}
+              {phase === 'handoff' && (
+                <div className="machined-slate space-y-4 rounded-2xl p-4 text-center sm:p-6">
+                  <div className="flex flex-col items-center gap-2.5">
+                    <PlayerAvatar name={guesser.name} color={guesser.color} size="lg" />
+                    <h1 className="font-display text-2xl font-bold text-white uppercase sm:text-3xl lg:text-4xl">
+                      Pass to {guesser.name}
                     </h1>
                   </div>
                   <button
                     type="button"
-                    onClick={() =>
-                      toggleBeforeAfter(
-                        lastCompletedRound.originalClip.buffer,
-                        lastCompletedRound.mimicClip.reversedBuffer,
-                      )
-                    }
-                    className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1 bg-[#1F4E8C] px-2.5 py-1.5 font-mono text-[10px] font-bold text-white"
+                    onClick={() => {
+                      playMechClick('press')
+                      onGuesserReady()
+                    }}
+                    className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#22A055] px-5 py-4 font-display text-xl font-bold tracking-wider text-white uppercase sm:py-5 sm:text-2xl"
                   >
-                    {playingSlot === 'before-after' ? (
-                      <Square className="h-3 w-3 fill-current" />
-                    ) : (
-                      <Play className="h-3 w-3 fill-current" />
-                    )}
-                    A → B
+                    <Play className="h-6 w-6 fill-current" />
+                    <span>START SIDE B</span>
                   </button>
                 </div>
+              )}
 
-                <ul className="space-y-1 border-t border-[#1C2B4B]/25 pt-2">
+              {/* PHASE 3: GUESSER LISTENS REVERSED & RECORDS SIDE B */}
+              {phase === 'record-mimic' && originalClip && (
+                <>
+                  <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <PlayerAvatar name={guesser.name} color={guesser.color} size="sm" />
+                      <h1 className="truncate font-display text-base font-bold text-white sm:text-xl lg:text-2xl">
+                        {guesser.name} • Side B
+                      </h1>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMechClick('press')
+                        setSlowMode((s) => !s)
+                      }}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-xs font-bold sm:text-sm ${
+                        slowMode
+                          ? 'border-[#F59E0B] bg-[#F59E0B] text-[#11151D]'
+                          : 'border-[#475569] bg-[#1E293B] text-[#E2E8F0]'
+                      }`}
+                    >
+                      <Gauge className="h-4 w-4" />
+                      {slowMode ? '0.8×' : '1.0×'}
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-latched={playingSlot === 'original-reversed'}
+                    onClick={() =>
+                      togglePlay('original-reversed', originalClip.reversedBuffer, {
+                        rate: slowMode ? 0.8 : 1,
+                        onStart: onIncrementReversedReplay,
+                      })
+                    }
+                    className="piano-key flex w-full cursor-pointer items-center justify-between bg-[#F25C22] px-4 py-3.5 text-white sm:px-5 sm:py-4"
+                  >
+                    <span className="flex items-center gap-2.5 font-display text-lg font-bold tracking-wider uppercase sm:text-xl">
+                      {playingSlot === 'original-reversed' ? (
+                        <Square className="h-5 w-5 fill-current" />
+                      ) : (
+                        <Rewind className="h-5 w-5 stroke-[2.75]" />
+                      )}
+                      {playingSlot === 'original-reversed' ? 'STOP' : 'PLAY REVERSED'}
+                    </span>
+                    <span className="rounded bg-[#11151D]/35 px-2.5 py-1 font-mono text-xs font-bold tabular-nums sm:text-sm">
+                      {reversedReplays}×
+                    </span>
+                  </button>
+
+                  {recError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-[#EF4444]/60 bg-[#450A0A]/80 px-3 py-2 text-sm font-medium text-[#FECACA]"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
+                      <span>{recError}</span>
+                    </div>
+                  )}
+
+                  {!mimicClip ? (
+                    <button
+                      type="button"
+                      data-latched={isRecording}
+                      disabled={isProcessing}
+                      onClick={() => handleToggleRecord('mimic')}
+                      className={`piano-key flex w-full cursor-pointer flex-col items-center justify-center gap-1 py-4 sm:py-5 ${
+                        isRecording
+                          ? 'bg-[#B91C1C] text-white'
+                          : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-wider uppercase sm:text-2xl">
+                        {isRecording ? (
+                          <>
+                            <Square className="h-6 w-6 fill-current" />
+                            <span>STOP</span>
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-6 w-6 stroke-[2.5]" />
+                            <span>{isProcessing ? 'PROCESSING...' : 'REC SIDE B'}</span>
+                          </>
+                        )}
+                      </div>
+                      <span className="key-ridges mt-1 h-1.5 w-28 rounded-full opacity-70" />
+                    </button>
+                  ) : (
+                    <div className="space-y-2 sm:space-y-2.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          data-latched={playingSlot === 'mimic'}
+                          onClick={() => togglePlay('mimic', mimicClip.buffer)}
+                          className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-2 py-3 font-mono text-sm font-bold text-[#142540] sm:text-base"
+                        >
+                          {playingSlot === 'mimic' ? (
+                            <Square className="h-4 w-4 fill-current text-[#E03131]" />
+                          ) : (
+                            <Play className="h-4 w-4 fill-current" />
+                          )}
+                          <span>{playingSlot === 'mimic' ? 'STOP' : 'PLAY B'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playMechClick('stop')
+                            stopAllPlayback()
+                            onClearMimic()
+                          }}
+                          className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#2D3648] py-3 font-mono text-sm font-bold text-[#E2E8F0] sm:text-base"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                          <span>REDO</span>
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playMechClick('eject')
+                          stopAllPlayback()
+                          onProceedToGuess()
+                        }}
+                        className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#22A055] px-5 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-4 sm:text-xl"
+                      >
+                        <Rewind className="h-5 w-5 stroke-[2.75] sm:h-6 sm:w-6" />
+                        <span>REVERSE &amp; GUESS</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* PHASE 4: REVERSE AGAIN, GUESS ALOUD & SCORE */}
+              {phase === 'guess-verdict' && originalClip && mimicClip && (
+                <>
+                  <div className="machined-slate flex items-center gap-2.5 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
+                    <PlayerAvatar name={guesser.name} color={guesser.color} size="sm" />
+                    <h1 className="font-display text-base font-bold text-white sm:text-xl lg:text-2xl">
+                      {guesser.name}&apos;s Guess
+                    </h1>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-latched={playingSlot === 'final-reversed'}
+                    onClick={() =>
+                      togglePlay('final-reversed', mimicClip.reversedBuffer, {
+                        onStart: onIncrementFinalReplay,
+                      })
+                    }
+                    className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#F25C22] px-4 py-4 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-5 sm:text-xl"
+                  >
+                    {playingSlot === 'final-reversed' ? (
+                      <>
+                        <Square className="h-5 w-5 fill-current sm:h-6 sm:w-6" />
+                        <span>STOP</span>
+                      </>
+                    ) : (
+                      <>
+                        <Rewind className="h-5 w-5 stroke-[2.75] sm:h-6 sm:w-6" />
+                        <span>PLAY FINAL REVERSED</span>
+                      </>
+                    )}
+                  </button>
+
+                  {!revealed ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMechClick('press')
+                        setRevealed(true)
+                      }}
+                      className="piano-key brushed-aluminum flex w-full cursor-pointer items-center justify-center gap-2 py-3 font-mono text-sm font-bold text-[#142540] uppercase sm:py-3.5 sm:text-base"
+                    >
+                      <Eye className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <span>REVEAL SIDE A</span>
+                    </button>
+                  ) : (
+                    <div className="jcard-paper space-y-2 rounded-xl p-3 sm:p-4">
+                      <div>
+                        <span className="font-mono text-xs font-bold text-[#475569] uppercase">
+                          SIDE A ({speaker.name})
+                        </span>
+                        {secretWord.trim() ? (
+                          <p className="font-hand text-4xl leading-tight font-bold text-[#1C2B4B] sm:text-5xl">
+                            &ldquo;{secretWord.trim()}&rdquo;
+                          </p>
+                        ) : (
+                          <input
+                            type="text"
+                            value={secretWord}
+                            onChange={(e) => onChangeSecretWord(e.target.value)}
+                            placeholder="Label for Wrapped (optional)..."
+                            maxLength={60}
+                            className="mt-1 w-full rounded-lg border border-[#1C2B4B]/40 bg-[#FFFDF8] px-3 py-2 text-base font-semibold text-[#162032]"
+                          />
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => togglePlay('original', originalClip.buffer)}
+                          className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#1F4E8C] py-2.5 font-mono text-xs font-bold text-white sm:text-sm"
+                        >
+                          {playingSlot === 'original' ? (
+                            <Square className="h-3.5 w-3.5 fill-current" />
+                          ) : (
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                          )}
+                          SIDE A
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleBeforeAfter(originalClip.buffer, mimicClip.reversedBuffer)
+                          }
+                          className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#F25C22] py-2.5 font-mono text-xs font-bold text-white sm:text-sm"
+                        >
+                          {playingSlot === 'before-after' ? (
+                            <Square className="h-3.5 w-3.5 fill-current" />
+                          ) : (
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                          )}
+                          {playingSlot === 'before-after' ? 'STOP' : 'A → B'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMechClick('stop')
+                        stopAllPlayback()
+                        triggerWalkman('miss')
+                        onMarkVerdict(false)
+                      }}
+                      className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#E03131] py-3.5 font-display text-base font-bold text-white uppercase sm:py-4 sm:text-lg"
+                    >
+                      <X className="h-5 w-5 stroke-[3]" />
+                      <span>MISSED (0)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMechClick('press')
+                        stopAllPlayback()
+                        triggerWalkman('win')
+                        onMarkVerdict(true)
+                      }}
+                      className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#22A055] py-3.5 font-display text-base font-bold text-white uppercase sm:py-4 sm:text-lg"
+                    >
+                      <Check className="h-5 w-5 stroke-[3]" />
+                      <span>GOT IT (+1)</span>
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* PHASE 5: ROUND SUMMARY */}
+              {phase === 'round-summary' && lastCompletedRound && (
+                <>
+                  <div className="jcard-paper space-y-2.5 rounded-xl p-3 sm:p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 font-mono text-xs font-bold text-white uppercase ${
+                            lastCompletedRound.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
+                          }`}
+                        >
+                          {lastCompletedRound.correct ? '+1 PT' : '0 PTS'}
+                        </span>
+                        <h1 className="truncate font-display text-lg font-bold text-[#162032] sm:text-xl">
+                          {lastCompletedRound.correct
+                            ? `${guesser.name} got it`
+                            : `${guesser.name} missed`}
+                        </h1>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleBeforeAfter(
+                            lastCompletedRound.originalClip.buffer,
+                            lastCompletedRound.mimicClip.reversedBuffer,
+                          )
+                        }
+                        className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-[#1F4E8C] px-3 py-1.5 font-mono text-xs font-bold text-white sm:text-sm"
+                      >
+                        {playingSlot === 'before-after' ? (
+                          <Square className="h-3.5 w-3.5 fill-current" />
+                        ) : (
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                        )}
+                        A → B
+                      </button>
+                    </div>
+
+                    <ul className="max-h-[145px] space-y-1.5 overflow-y-auto border-t border-[#1C2B4B]/25 pt-2 sm:max-h-[220px] lg:max-h-none">
+                      {sortedPlayers.map((p, idx) => (
+                        <li
+                          key={p.id}
+                          className="flex items-center justify-between rounded-lg bg-[#FFFDF8] px-3 py-1.5"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-5 font-mono text-xs font-bold text-[#64748B]">
+                              #{idx + 1}
+                            </span>
+                            <PlayerAvatar name={p.name} color={p.color} size="xs" />
+                            <span className="font-hand text-2xl leading-none font-bold text-[#162442]">
+                              {p.name}
+                            </span>
+                          </div>
+                          <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums">
+                            {p.score} {p.score === 1 ? 'PT' : 'PTS'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMechClick('eject')
+                        stopAllPlayback()
+                        triggerWalkman('eject-swap')
+                        onNextRound()
+                      }}
+                      className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#22A055] px-4 py-3.5 font-display text-base font-bold tracking-wider text-white uppercase sm:py-4 sm:text-lg"
+                    >
+                      <Play className="h-5 w-5 fill-current" />
+                      <span>
+                        NEXT: {nextSpeaker.name} → {nextGuesser.name}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMechClick('eject')
+                        stopAllPlayback()
+                        onEndGame()
+                      }}
+                      className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#F25C22] px-4 py-3 font-display text-base font-bold tracking-wider text-white uppercase sm:py-3.5 sm:text-lg"
+                    >
+                      <Disc3 className="h-5 w-5" />
+                      <span>END GAME • WRAPPED</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Desktop-only persistent Standings J-Card */}
+            {phase !== 'round-summary' && !showScoreboard && (
+              <section
+                aria-label="Live standings"
+                className="jcard-paper hidden rounded-xl p-4 lg:block"
+              >
+                <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B]/30 pb-1 font-mono text-xs font-bold text-[#1C2B4B]">
+                  <span>STANDINGS</span>
+                  <span>R{roundNumber}</span>
+                </div>
+                <ul className="space-y-1.5">
                   {sortedPlayers.map((p, idx) => (
                     <li
                       key={p.id}
-                      className="flex items-center justify-between rounded bg-[#FFFDF8] px-2.5 py-1.5"
+                      className="flex items-center justify-between rounded-lg bg-[#FFFDF8]/90 px-3 py-1.5"
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="w-4 font-mono text-[11px] font-bold text-[#64748B]">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-5 font-mono text-xs font-bold text-[#64748B] tabular-nums">
                           #{idx + 1}
                         </span>
                         <PlayerAvatar name={p.name} color={p.color} size="xs" />
-                        <span className="font-hand text-xl leading-none font-bold text-[#162442]">
+                        <span className="font-hand text-2xl leading-none font-bold text-[#162442]">
                           {p.name}
                         </span>
                       </div>
-                      <span className="rounded bg-[#1C2B4B] px-2 py-0.5 font-mono text-[11px] font-bold text-[#F6F1E3] tabular-nums">
+                      <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums">
                         {p.score} {p.score === 1 ? 'PT' : 'PTS'}
                       </span>
                     </li>
                   ))}
                 </ul>
-              </div>
-
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playMechClick('eject')
-                    stopAllPlayback()
-                    triggerWalkman('eject-swap')
-                    onNextRound()
-                  }}
-                  className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#22A055] px-4 py-3.5 font-display text-sm font-bold tracking-wider text-white uppercase"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  <span>
-                    NEXT: {nextSpeaker.name} → {nextGuesser.name}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    playMechClick('eject')
-                    stopAllPlayback()
-                    onEndGame()
-                  }}
-                  className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#F25C22] px-4 py-3 font-display text-sm font-bold tracking-wider text-white uppercase"
-                >
-                  <Disc3 className="h-4 w-4" />
-                  <span>END GAME • WRAPPED</span>
-                </button>
-              </div>
-            </>
-          )}
-
-          {/* Desktop-only persistent compact Standings J-Card (keeps right column balanced on wide screens) */}
-          {phase !== 'round-summary' && !showScoreboard && (
-            <section
-              aria-label="Live standings"
-              className="jcard-paper hidden rounded-xl p-3 lg:block"
-            >
-              <div className="mb-1.5 flex items-center justify-between border-b border-[#1C2B4B]/30 pb-1 font-mono text-[10px] font-bold text-[#1C2B4B]">
-                <span>STANDINGS</span>
-                <span>R{roundNumber}</span>
-              </div>
-              <ul className="space-y-1">
-                {sortedPlayers.map((p, idx) => (
-                  <li
-                    key={p.id}
-                    className="flex items-center justify-between rounded bg-[#FFFDF8]/90 px-2 py-1"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="w-4 font-mono text-[10px] font-bold text-[#64748B] tabular-nums">
-                        #{idx + 1}
-                      </span>
-                      <PlayerAvatar name={p.name} color={p.color} size="xs" />
-                      <span className="font-hand text-lg leading-none font-bold text-[#162442]">
-                        {p.name}
-                      </span>
-                    </div>
-                    <span className="rounded bg-[#1C2B4B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F6F1E3] tabular-nums">
-                      {p.score} {p.score === 1 ? 'PT' : 'PTS'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </main>
+              </section>
+            )}
+          </main>
         </div>
       </div>
     </div>

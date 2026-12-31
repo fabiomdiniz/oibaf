@@ -11,9 +11,11 @@ export function LedVuMeter({ level, isActive = false, label = 'PEAK' }: LedVuMet
   const litCount = isActive ? Math.max(1, Math.round(Math.min(1, level) * SEGMENTS)) : 0
 
   return (
-    <div className="flex items-center gap-2" aria-hidden="true">
-      <span className="font-mono text-[10px] font-bold tracking-wider text-[#94A3B8]">{label}</span>
-      <div className="flex flex-1 items-center gap-[3px] rounded bg-[#090C12] px-1.5 py-1 border border-[#2C3547]">
+    <div className="flex items-center gap-2.5" aria-hidden="true">
+      <span className="font-mono text-xs font-bold tracking-wider text-[#CBD5E1] sm:text-sm">
+        {label}
+      </span>
+      <div className="flex flex-1 items-center gap-[3px] rounded-md border border-[#2C3547] bg-[#090C12] px-2 py-1.5">
         {Array.from({ length: SEGMENTS }, (_, idx) => {
           const isLit = idx < litCount
           const color =
@@ -21,7 +23,7 @@ export function LedVuMeter({ level, isActive = false, label = 'PEAK' }: LedVuMet
           return (
             <span
               key={idx}
-              className="h-2.5 flex-1 rounded-[2px] transition-opacity duration-75"
+              className="h-3 flex-1 rounded-[2px] transition-opacity duration-75 sm:h-3.5"
               style={{
                 backgroundColor: isLit ? color : '#1E2534',
                 boxShadow: isLit ? `0 0 6px ${color}` : 'none',
