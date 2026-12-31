@@ -335,13 +335,13 @@ export function WrappedScreen({
                     onBackToGame()
                   }}
                   aria-label="Back to game"
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold sm:text-sm ${
+                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 font-mono text-xs font-extrabold tracking-wide shadow-sm sm:h-10 sm:text-sm ${
                     isLightSlide
-                      ? 'bg-[#141923]/15 text-[#141923] hover:bg-[#141923]/25'
-                      : 'bg-white/15 text-white hover:bg-white/25'
+                      ? 'bg-[#141923] text-[#F8FAFC] hover:bg-[#1E293B]'
+                      : 'bg-[#EEF2F7] text-[#142540] hover:bg-white'
                   }`}
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
                   BACK
                 </button>
                 <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold tracking-wider uppercase sm:text-base">
@@ -630,10 +630,10 @@ export function WrappedScreen({
               }}
               aria-label="Back to game"
               title="Back to game"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#142540]/35 bg-[#EEF2F7] font-mono text-xs font-bold text-[#142540] hover:bg-white sm:h-9 sm:w-auto sm:px-3 sm:text-sm"
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-[#142540]/40 bg-white px-3 font-mono text-xs font-extrabold tracking-wide text-[#142540] shadow-sm hover:bg-[#F8FAFC] sm:h-10 sm:px-3.5 sm:text-sm"
             >
-              <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
-              <span className="hidden sm:inline">BACK</span>
+              <ArrowLeft className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
+              <span>BACK</span>
             </button>
             <div>
               <h1 className="font-display text-xl leading-none font-bold text-[#142540] sm:text-2xl">

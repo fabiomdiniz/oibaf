@@ -638,24 +638,25 @@ export function ActiveGameScreen({
         <span className="screw-head absolute right-2.5 bottom-2.5" aria-hidden="true" />
 
         {/* Compact Utility Controls Strip */}
-        <div className="mb-2 flex shrink-0 items-center justify-between gap-1.5 sm:mb-2.5 lg:mb-3">
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-1 sm:mb-2.5 sm:gap-2 lg:mb-3">
           <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleBackClick}
               aria-label={`Back to ${backLabel}`}
               title={`Back to ${backLabel}`}
-              className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-[#0F172A]/75 px-2.5 font-mono text-xs font-bold text-[#F1F5F9] hover:bg-[#1E293B] sm:h-9 sm:px-3 sm:text-sm"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/40 bg-[#EEF2F7] px-2.5 font-mono text-xs font-extrabold tracking-wide text-[#142540] shadow-[0_2px_6px_rgba(0,0,0,0.3)] hover:bg-white sm:h-10 sm:px-3.5 sm:text-sm"
             >
-              <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
+              <ArrowLeft className="h-4 w-4 stroke-[3] sm:h-5 sm:w-5" />
+              <span className="sm:hidden">BACK</span>
               <span className="hidden sm:inline">{backLabel}</span>
             </button>
-            <span className="whitespace-nowrap rounded-lg border border-white/15 bg-[#0F172A]/85 px-2.5 py-1 font-mono text-xs font-bold text-[#F5EFE0] tabular-nums sm:text-sm">
+            <span className="whitespace-nowrap rounded-lg border border-white/15 bg-[#0F172A]/85 px-2 py-1 font-mono text-xs font-bold text-[#F5EFE0] tabular-nums sm:px-2.5 sm:text-sm">
               R{roundNumber}
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -664,7 +665,7 @@ export function ActiveGameScreen({
                 setMechSfxMuted(next)
               }}
               aria-label={sfxMuted ? 'Unmute button clicks' : 'Mute button clicks'}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-[#0F172A]/75 text-[#E2E8F0] hover:bg-[#1E293B] sm:h-9 sm:w-9"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-[#0F172A]/75 text-[#E2E8F0] hover:bg-[#1E293B] sm:h-10 sm:w-10"
             >
               {sfxMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
@@ -679,10 +680,10 @@ export function ActiveGameScreen({
               }}
               aria-label="Restart whole game"
               title="Restart whole game"
-              className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-[#0F172A]/75 px-2.5 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#1E293B] sm:h-9 sm:px-3 sm:text-sm"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-[#0F172A]/75 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#1E293B] min-[480px]:w-auto min-[480px]:px-2.5 sm:h-10 sm:px-3 sm:text-sm"
             >
-              <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden min-[440px]:inline">RESTART</span>
+              <RotateCcw className="h-4 w-4" />
+              <span className="hidden min-[480px]:inline">RESTART</span>
             </button>
 
             <button
@@ -693,7 +694,7 @@ export function ActiveGameScreen({
                 setConfirmEnd(false)
                 setShowScoreboard((v) => !v)
               }}
-              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-[#0F172A]/75 px-2.5 font-mono text-xs font-bold text-[#F1F5F9] hover:bg-[#1E293B] sm:h-9 sm:px-3 sm:text-sm"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-[#0F172A]/75 px-2 font-mono text-xs font-bold text-[#F1F5F9] hover:bg-[#1E293B] sm:h-10 sm:px-3 sm:text-sm"
             >
               <Trophy className="h-3.5 w-3.5 text-[#F25C22] sm:h-4 sm:w-4" />
               <span>PTS</span>
@@ -711,7 +712,7 @@ export function ActiveGameScreen({
                 setShowScoreboard(false)
                 handleEndButton()
               }}
-              className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 font-mono text-xs font-bold sm:h-9 sm:px-3 sm:text-sm ${
+              className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 font-mono text-xs font-bold sm:h-10 sm:px-3 sm:text-sm ${
                 rounds.length > 0
                   ? 'bg-[#E03131] text-white hover:bg-[#F03E3E]'
                   : 'border border-white/20 bg-[#0F172A]/90 text-[#F5EFE0] hover:bg-[#1E293B]'
@@ -1205,10 +1206,10 @@ export function ActiveGameScreen({
                           stopAllPlayback()
                           onPassToGuesser()
                         }}
-                        className="piano-key flex min-h-[68px] w-full flex-1 cursor-pointer items-center justify-center gap-3 bg-[#22A055] px-6 py-4 font-display text-2xl font-bold tracking-wider text-white uppercase sm:text-3xl"
+                        className="piano-key flex min-h-[68px] w-full flex-1 cursor-pointer items-center justify-center gap-2.5 bg-[#22A055] px-5 py-4 font-display text-xl font-bold tracking-wider text-white uppercase sm:text-2xl"
                       >
-                        <Eject className="h-7 w-7 sm:h-8 sm:w-8" />
-                        <span>PASS TO {guesser.name}</span>
+                        <Eject className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />
+                        <span>PRESS TO PASS TO {guesser.name}</span>
                       </button>
                     </div>
                   )}
