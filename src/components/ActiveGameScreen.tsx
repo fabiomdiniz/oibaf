@@ -435,15 +435,15 @@ export function ActiveGameScreen({
         : guesser.color
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-3 py-4 sm:px-5 sm:py-6">
-      <div className="walkman-shell relative overflow-hidden rounded-[26px] p-3.5 sm:p-4">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-3 py-3 sm:max-w-lg sm:px-5 sm:py-6 lg:max-w-5xl lg:px-8">
+      <div className="walkman-shell relative overflow-hidden rounded-[22px] p-3 sm:rounded-[26px] sm:p-4 lg:p-5">
         <span className="screw-head absolute top-3 left-3" aria-hidden="true" />
         <span className="screw-head absolute top-3 right-3" aria-hidden="true" />
         <span className="screw-head absolute bottom-3 left-3" aria-hidden="true" />
         <span className="screw-head absolute right-3 bottom-3" aria-hidden="true" />
 
         {/* Brushed Aluminum Top Bar */}
-        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-1.5 rounded-2xl px-3 py-2">
+        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-1.5 rounded-2xl px-3 py-2 sm:px-4 lg:mb-4">
           <div className="flex min-w-0 items-center gap-1.5">
             <img
               src="/mascot.png"
@@ -563,42 +563,44 @@ export function ActiveGameScreen({
           </div>
         )}
 
-        {/* FULL REACTIVE 3D WALKMAN TPS-L2 */}
-        <div className="mb-2.5">
-          <WalkmanDeck3D
-            transport={cassetteTransport}
-            side={cassetteSide}
-            progress={activeProgress}
-            vuLevel={vuLevel}
-            labelTitle={cassetteLabelTitle}
-            labelSubtitle={cassetteLabelSubtitle}
-            accentColor={cassetteAccent}
-            actionEvent={actionEvent}
-            actionNonce={actionNonce}
-            onManualFlip={() => {
-              playMechClick('eject')
-              triggerWalkman('flip')
-            }}
-            heightClass="h-56 sm:h-60"
-          />
-        </div>
-
-        {/* Mechanical Tape Counter + 14-LED VU Peak Meter */}
-        <div className="machined-slate mb-3 flex items-center gap-3 rounded-xl px-3 py-2">
-          <div className="tape-counter rounded px-2 py-1 font-mono text-xs font-bold tracking-wider text-[#F8FAFC] tabular-nums">
-            {formatTime(counterSeconds)}
-          </div>
-          <div className="flex-1">
-            <LedVuMeter
-              level={vuLevel}
-              isActive={isRecording || playingSlot !== 'none'}
-              label="VU"
+        {/* Responsive Stage: 1-col Mobile/Tablet Portrait, 2-col Desktop Studio Layout */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-start lg:gap-5">
+          {/* LEFT COLUMN: FULL REACTIVE 3D WALKMAN + VU/COUNTER */}
+          <div className="space-y-2.5 lg:col-span-7">
+            <WalkmanDeck3D
+              transport={cassetteTransport}
+              side={cassetteSide}
+              progress={activeProgress}
+              vuLevel={vuLevel}
+              labelTitle={cassetteLabelTitle}
+              labelSubtitle={cassetteLabelSubtitle}
+              accentColor={cassetteAccent}
+              actionEvent={actionEvent}
+              actionNonce={actionNonce}
+              onManualFlip={() => {
+                playMechClick('eject')
+                triggerWalkman('flip')
+              }}
+              heightClass="h-[clamp(190px,29dvh,245px)] sm:h-64 lg:h-[360px]"
             />
-          </div>
-        </div>
 
-        {/* PHASE CONTROLS */}
-        <main key={phase} className="animate-deck-in space-y-2.5">
+            {/* Mechanical Tape Counter + 14-LED VU Peak Meter */}
+            <div className="machined-slate flex items-center gap-3 rounded-xl px-3 py-2">
+              <div className="tape-counter rounded px-2 py-1 font-mono text-xs font-bold tracking-wider text-[#F8FAFC] tabular-nums">
+                {formatTime(counterSeconds)}
+              </div>
+              <div className="flex-1">
+                <LedVuMeter
+                  level={vuLevel}
+                  isActive={isRecording || playingSlot !== 'none'}
+                  label="VU"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: PHASE CONTROLS */}
+          <main key={phase} className="animate-deck-in space-y-2.5 lg:col-span-5">
           {/* PHASE 1: SPEAKER RECORDS SIDE A */}
           {phase === 'record-original' && (
             <>
@@ -1196,7 +1198,42 @@ export function ActiveGameScreen({
               </div>
             </>
           )}
+
+          {/* Desktop-only persistent compact Standings J-Card (keeps right column balanced on wide screens) */}
+          {phase !== 'round-summary' && !showScoreboard && (
+            <section
+              aria-label="Live standings"
+              className="jcard-paper hidden rounded-xl p-3 lg:block"
+            >
+              <div className="mb-1.5 flex items-center justify-between border-b border-[#1C2B4B]/30 pb-1 font-mono text-[10px] font-bold text-[#1C2B4B]">
+                <span>STANDINGS</span>
+                <span>R{roundNumber}</span>
+              </div>
+              <ul className="space-y-1">
+                {sortedPlayers.map((p, idx) => (
+                  <li
+                    key={p.id}
+                    className="flex items-center justify-between rounded bg-[#FFFDF8]/90 px-2 py-1"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="w-4 font-mono text-[10px] font-bold text-[#64748B] tabular-nums">
+                        #{idx + 1}
+                      </span>
+                      <PlayerAvatar name={p.name} color={p.color} size="xs" />
+                      <span className="font-hand text-lg leading-none font-bold text-[#162442]">
+                        {p.name}
+                      </span>
+                    </div>
+                    <span className="rounded bg-[#1C2B4B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F6F1E3] tabular-nums">
+                      {p.score} {p.score === 1 ? 'PT' : 'PTS'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </main>
+        </div>
       </div>
     </div>
   )

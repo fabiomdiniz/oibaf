@@ -289,7 +289,7 @@ export function WrappedScreen({
       <div
         className={`flex min-h-dvh w-full flex-col transition-colors duration-300 ${slideThemes[slideIdx]}`}
       >
-        <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-4 py-5 sm:px-5 sm:py-8">
+        <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-4 py-5 sm:max-w-xl sm:px-6 sm:py-8">
           <header className="space-y-3">
             <div className="flex gap-1.5" role="tablist" aria-label="Wrapped slides">
               {Array.from({ length: STORY_SLIDES }, (_, idx) => (
@@ -366,7 +366,7 @@ export function WrappedScreen({
                     playMechClick('eject')
                     triggerWalkman('flip')
                   }}
-                  heightClass="h-56"
+                  heightClass="h-[clamp(200px,30dvh,260px)] sm:h-64"
                 />
 
                 <div className="grid grid-cols-3 gap-2">
@@ -496,7 +496,7 @@ export function WrappedScreen({
                     playMechClick('eject')
                     triggerWalkman('flip')
                   }}
-                  heightClass="h-52"
+                  heightClass="h-[clamp(195px,28dvh,250px)] sm:h-60"
                 />
 
                 <button
@@ -569,12 +569,12 @@ export function WrappedScreen({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-3 py-5 sm:px-5 sm:py-6">
-      <div className="walkman-shell relative overflow-hidden rounded-[26px] p-3.5 sm:p-4">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-3 py-4 sm:max-w-lg sm:px-5 sm:py-6 lg:max-w-6xl lg:px-8">
+      <div className="walkman-shell relative overflow-hidden rounded-[22px] p-3 sm:rounded-[26px] sm:p-4 lg:p-5">
         <span className="screw-head absolute top-3 left-3" aria-hidden="true" />
         <span className="screw-head absolute top-3 right-3" aria-hidden="true" />
 
-        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
+        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 sm:px-4 lg:mb-4">
           <div className="flex items-center gap-2">
             <img src="/mascot.png" alt="" className="h-8 w-8 -rotate-6 object-contain" />
             <div>
@@ -602,105 +602,136 @@ export function WrappedScreen({
           </button>
         </header>
 
-        <div className="mb-3">
-          <WalkmanDeck3D
-            transport={deckTransport}
-            side={deckSide}
-            progress={deckProgress}
-            vuLevel={audioState ? 0.65 : 0}
-            labelTitle={activeRound?.secretWord || 'Oibaf Mixtape'}
-            labelSubtitle={
-              activeRound
-                ? `T${String(activeRound.roundNumber).padStart(2, '0')} • ${getPlayer(activeRound.speakerId)?.name} -> ${getPlayer(activeRound.guesserId)?.name}`
-                : 'OIBAF'
-            }
-            accentColor={deckSide === 'B' ? '#F25C22' : '#1F4E8C'}
-            actionEvent={actionEvent}
-            actionNonce={actionNonce}
-            onManualFlip={() => {
-              playMechClick('eject')
-              triggerWalkman('flip')
-            }}
-            heightClass="h-52"
-          />
-        </div>
+        {/* Responsive Wrapped Grid: Stacked on Mobile, Sticky 3D Deck + Scrollable J-Card on Desktop */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
+          {/* Left Sticky Column: Live 3D Walkman + Master Controls + Final Standings + Footer Actions */}
+          <div className="space-y-3 lg:sticky lg:top-6 lg:col-span-5">
+            <WalkmanDeck3D
+              transport={deckTransport}
+              side={deckSide}
+              progress={deckProgress}
+              vuLevel={audioState ? 0.65 : 0}
+              labelTitle={activeRound?.secretWord || 'Oibaf Mixtape'}
+              labelSubtitle={
+                activeRound
+                  ? `T${String(activeRound.roundNumber).padStart(2, '0')} • ${getPlayer(activeRound.speakerId)?.name} -> ${getPlayer(activeRound.guesserId)?.name}`
+                  : 'OIBAF'
+              }
+              accentColor={deckSide === 'B' ? '#F25C22' : '#1F4E8C'}
+              actionEvent={actionEvent}
+              actionNonce={actionNonce}
+              onManualFlip={() => {
+                playMechClick('eject')
+                triggerWalkman('flip')
+              }}
+              heightClass="h-[clamp(190px,28dvh,240px)] sm:h-60 lg:h-64"
+            />
 
-        <div className="mb-3.5 grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={toggleMixtape}
-            className={`piano-key col-span-2 flex cursor-pointer items-center justify-center gap-2 py-3 font-display text-xs font-bold tracking-wider text-white uppercase ${
-              playingMixtape ? 'bg-[#E03131]' : 'bg-[#F25C22]'
-            }`}
-          >
-            {playingMixtape ? (
-              <>
-                <Square className="h-4 w-4 fill-current" />
-                STOP
-              </>
-            ) : (
-              <>
-                <Play className="h-4 w-4 fill-current" />
-                PLAY ALL ({rounds.length})
-              </>
-            )}
-          </button>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={toggleMixtape}
+                className={`piano-key col-span-2 flex cursor-pointer items-center justify-center gap-2 py-3 font-display text-xs font-bold tracking-wider text-white uppercase ${
+                  playingMixtape ? 'bg-[#E03131]' : 'bg-[#F25C22]'
+                }`}
+              >
+                {playingMixtape ? (
+                  <>
+                    <Square className="h-4 w-4 fill-current" />
+                    STOP
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4 fill-current" />
+                    PLAY ALL ({rounds.length})
+                  </>
+                )}
+              </button>
 
-          <button
-            type="button"
-            onClick={handleCopyRecap}
-            className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-1 py-3 font-mono text-[11px] font-bold text-[#142540]"
-          >
-            {copied ? <Check className="h-3.5 w-3.5 text-[#16A34A]" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copied ? 'COPIED' : 'COPY'}</span>
-          </button>
-        </div>
-
-        <div className="jcard-paper mb-4 space-y-4 rounded-xl p-3.5">
-          <div>
-            <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B] pb-1">
-              <h2 className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#1C2B4B] uppercase">
-                <Trophy className="h-3.5 w-3.5 text-[#F25C22]" />
-                STANDINGS
-              </h2>
-              <span className="font-mono text-[10px] font-bold text-[#475569]">CrO2</span>
+              <button
+                type="button"
+                onClick={handleCopyRecap}
+                className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-1 py-3 font-mono text-[11px] font-bold text-[#142540]"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-[#16A34A]" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copied ? 'COPIED' : 'COPY'}</span>
+              </button>
             </div>
-            <ul className="space-y-1">
-              {stats.map((s) => (
-                <li
-                  key={s.player.id}
-                  className="flex items-center justify-between rounded bg-[#FFFDF8] px-2.5 py-1.5"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 font-mono text-[11px] font-bold text-[#1F4E8C]">
-                      #{s.rank}
-                    </span>
-                    <PlayerAvatar name={s.player.name} color={s.player.color} size="xs" />
-                    <span className="font-hand text-xl leading-none font-bold text-[#162442]">
-                      {s.player.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold text-[#64748B] tabular-nums">
-                      {s.correctGuesses}/{s.roundsGuessed}
-                    </span>
-                    <span className="rounded bg-[#1C2B4B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F6F1E3] tabular-nums">
-                      {s.player.score} {s.player.score === 1 ? 'PT' : 'PTS'}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+
+            <div className="jcard-paper rounded-xl p-3.5">
+              <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B] pb-1">
+                <h2 className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#1C2B4B] uppercase">
+                  <Trophy className="h-3.5 w-3.5 text-[#F25C22]" />
+                  STANDINGS
+                </h2>
+                <span className="font-mono text-[10px] font-bold text-[#475569]">CrO2</span>
+              </div>
+              <ul className="space-y-1">
+                {stats.map((s) => (
+                  <li
+                    key={s.player.id}
+                    className="flex items-center justify-between rounded bg-[#FFFDF8] px-2.5 py-1.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 font-mono text-[11px] font-bold text-[#1F4E8C]">
+                        #{s.rank}
+                      </span>
+                      <PlayerAvatar name={s.player.name} color={s.player.color} size="xs" />
+                      <span className="font-hand text-xl leading-none font-bold text-[#162442]">
+                        {s.player.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold text-[#64748B] tabular-nums">
+                        {s.correctGuesses}/{s.roundsGuessed}
+                      </span>
+                      <span className="rounded bg-[#1C2B4B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F6F1E3] tabular-nums">
+                        {s.player.score} {s.player.score === 1 ? 'PT' : 'PTS'}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <footer className="hidden grid-cols-2 gap-2 lg:grid">
+              <button
+                type="button"
+                onClick={() => {
+                  playMechClick('eject')
+                  stopEverything()
+                  onPlayAgainSamePlayers()
+                }}
+                className="piano-key flex cursor-pointer items-center justify-center gap-1.5 bg-[#22A055] py-3 font-display text-xs font-bold tracking-wider text-white uppercase"
+              >
+                <RotateCcw className="h-4 w-4" />
+                PLAY AGAIN
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playMechClick('eject')
+                  stopEverything()
+                  onNewParty()
+                }}
+                className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-1.5 py-3 font-display text-xs font-bold tracking-wider text-[#142540] uppercase"
+              >
+                <Users className="h-4 w-4" />
+                NEW CREW
+              </button>
+            </footer>
           </div>
 
-          <div>
+          {/* Right Column: Full Unfolded J-Card Tracklist */}
+          <div className="jcard-paper rounded-xl p-3.5 sm:p-4 lg:col-span-7">
             <div className="mb-2.5 border-b-2 border-[#1C2B4B] pb-1">
               <h2 className="font-display text-xs font-bold tracking-wider text-[#1C2B4B] uppercase">
                 TRACKLIST
               </h2>
             </div>
 
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {rounds.map((round) => {
                 const sp = getPlayer(round.speakerId)
                 const gu = getPlayer(round.guesserId)
@@ -882,7 +913,8 @@ export function WrappedScreen({
           </div>
         </div>
 
-        <footer className="grid grid-cols-2 gap-2">
+        {/* Mobile/Tablet Footer Actions */}
+        <footer className="mt-3 grid grid-cols-2 gap-2 lg:hidden">
           <button
             type="button"
             onClick={() => {

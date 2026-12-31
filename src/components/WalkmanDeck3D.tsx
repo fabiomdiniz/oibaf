@@ -261,7 +261,7 @@ export function WalkmanDeck3D({
   actionNonce = 0,
   onManualFlip,
   interactive = true,
-  heightClass = 'h-60 sm:h-64',
+  heightClass = 'h-[clamp(195px,29dvh,250px)] sm:h-64 lg:h-[400px]',
 }: WalkmanDeck3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
 
@@ -350,10 +350,22 @@ export function WalkmanDeck3D({
     let width = host.clientWidth || 380
     let height = host.clientHeight || 240
 
+    const getIdealCamZ = (aspect: number) => {
+      // Fit the 6.2-unit-wide × 4.2-unit-tall Walkman cleanly inside any container aspect ratio
+      const fovRad = (34 * Math.PI) / 180
+      const halfTanY = Math.tan(fovRad / 2)
+      const halfTanX = halfTanY * Math.max(0.75, aspect)
+      const fitHeightZ = 2.45 / halfTanY
+      const fitWidthZ = 3.55 / halfTanX
+      return Math.max(7.2, fitHeightZ, fitWidthZ)
+    }
+
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 60)
-    camera.position.set(0.35, 0.48, 8.85)
-    camera.lookAt(0, 0.1, 0)
+    const initialAspect = width / height
+    const camera = new THREE.PerspectiveCamera(34, initialAspect, 0.1, 60)
+    let baseCamZ = getIdealCamZ(initialAspect)
+    camera.position.set(0.35, 0.44, baseCamZ)
+    camera.lookAt(0, 0.12, 0)
 
     let renderer: THREE.WebGLRenderer
     try {
@@ -706,6 +718,7 @@ export function WalkmanDeck3D({
       width = rect.width
       height = rect.height
       camera.aspect = width / height
+      baseCamZ = getIdealCamZ(camera.aspect)
       camera.updateProjectionMatrix()
       renderer.setSize(width, height)
     })
@@ -946,8 +959,9 @@ export function WalkmanDeck3D({
       walkmanRoot.rotation.z = lerp(walkmanRoot.rotation.z, baseRotZ, dt * 10)
       walkmanRoot.position.y = lerp(walkmanRoot.position.y, basePosY, dt * 10)
 
-      // Dynamic camera subtle zoom-in when recording or flipping!
-      const targetCamZ = st.flipAnimT >= 0 ? 9.45 : st.transport === 'recording' ? 8.25 : 8.85
+      // Dynamic camera subtle zoom-in when recording or zoom-out slightly when flipping!
+      const targetCamZ =
+        st.flipAnimT >= 0 ? baseCamZ + 0.65 : st.transport === 'recording' ? baseCamZ - 0.45 : baseCamZ
       camera.position.z = lerp(camera.position.z, targetCamZ, dt * 5)
 
       renderer.render(scene, camera)
