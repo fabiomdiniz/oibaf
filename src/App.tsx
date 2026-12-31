@@ -120,6 +120,75 @@ export function App() {
     setRounds((prev) => prev.map((r) => (r.id === roundId ? { ...r, secretWord: word } : r)))
   }
 
+  const handleGoBack = () => {
+    switch (phase) {
+      case 'record-original':
+        if (rounds.length === 0) {
+          setPhase('lobby')
+        } else {
+          const prevRound = rounds[rounds.length - 1]
+          setTurnIndex((i) => Math.max(0, i - 1))
+          setOverridePair({ speakerId: prevRound.speakerId, guesserId: prevRound.guesserId })
+          setSecretWord(prevRound.secretWord)
+          setOriginalClip(prevRound.originalClip)
+          setMimicClip(prevRound.mimicClip)
+          setReversedReplays(prevRound.reversedReplays)
+          setFinalReplays(prevRound.finalReplays)
+          setPhase('round-summary')
+        }
+        break
+      case 'handoff':
+        setPhase('record-original')
+        break
+      case 'record-mimic':
+        setPhase('handoff')
+        break
+      case 'guess-verdict':
+        setPhase('record-mimic')
+        break
+      case 'round-summary': {
+        // Undo last verdict cleanly so players can re-score or re-listen
+        const last = rounds[rounds.length - 1]
+        if (!last) {
+          setPhase('record-original')
+          return
+        }
+        setRounds((prev) => prev.slice(0, -1))
+        if (last.correct) {
+          setPlayers((prev) =>
+            prev.map((p) =>
+              p.id === last.guesserId ? { ...p, score: Math.max(0, p.score - 1) } : p,
+            ),
+          )
+        }
+        setOverridePair({ speakerId: last.speakerId, guesserId: last.guesserId })
+        setSecretWord(last.secretWord)
+        setOriginalClip(last.originalClip)
+        setMimicClip(last.mimicClip)
+        setReversedReplays(last.reversedReplays)
+        setFinalReplays(last.finalReplays)
+        setPhase('guess-verdict')
+        break
+      }
+      case 'wrapped':
+        if (rounds.length > 0) {
+          const last = rounds[rounds.length - 1]
+          setOverridePair({ speakerId: last.speakerId, guesserId: last.guesserId })
+          setSecretWord(last.secretWord)
+          setOriginalClip(last.originalClip)
+          setMimicClip(last.mimicClip)
+          setReversedReplays(last.reversedReplays)
+          setFinalReplays(last.finalReplays)
+          setPhase('round-summary')
+        } else {
+          setPhase('lobby')
+        }
+        break
+      default:
+        break
+    }
+  }
+
   const handlePlayAgainSamePlayers = () => {
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
@@ -156,6 +225,7 @@ export function App() {
         rounds={rounds}
         initialView={initialPreview?.wrappedView ?? 'story'}
         onUpdateRoundWord={handleUpdateRoundWord}
+        onBackToGame={handleGoBack}
         onPlayAgainSamePlayers={handlePlayAgainSamePlayers}
         onNewParty={handleNewParty}
       />
@@ -191,6 +261,7 @@ export function App() {
       onIncrementFinalReplay={() => setFinalReplays((c) => c + 1)}
       onMarkVerdict={handleMarkVerdict}
       onNextRound={handleNextRound}
+      onGoBack={handleGoBack}
       onEndGame={() => setPhase('wrapped')}
       onBackToLobby={handleNewParty}
     />

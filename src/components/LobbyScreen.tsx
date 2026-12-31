@@ -98,9 +98,12 @@ export function LobbyScreen({
               transport="idle"
               side="A"
               progress={0.3}
-              labelTitle={players.length > 0 ? players.map((p) => p.name).join(' & ') : 'Oibaf K7'}
-              labelSubtitle={activeCategory.shortLabel}
-              accentColor="#1F4E8C"
+              sideATitle={players.length > 0 ? players.map((p) => p.name).join(' & ') : 'Oibaf K7'}
+              sideASubtitle={activeCategory.shortLabel}
+              sideAAccent="#1F4E8C"
+              sideBTitle="Oibaf • Side B"
+              sideBSubtitle={activeCategory.shortLabel}
+              sideBAccent="#F25C22"
               actionEvent={actionEvent}
               actionNonce={actionNonce}
               onManualFlip={() => {

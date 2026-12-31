@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -48,6 +49,7 @@ interface WrappedScreenProps {
   rounds: RoundRecord[]
   initialView?: 'story' | 'vault'
   onUpdateRoundWord: (roundId: string, word: string) => void
+  onBackToGame: () => void
   onPlayAgainSamePlayers: () => void
   onNewParty: () => void
 }
@@ -86,6 +88,7 @@ export function WrappedScreen({
   rounds,
   initialView = 'story',
   onUpdateRoundWord,
+  onBackToGame,
   onPlayAgainSamePlayers,
   onNewParty,
 }: WrappedScreenProps) {
@@ -322,11 +325,30 @@ export function WrappedScreen({
               ))}
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wider uppercase">
-                <Disc3 className="h-4 w-4" />
-                OIBAF WRAPPED
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playMechClick('stop')
+                    stopEverything()
+                    onBackToGame()
+                  }}
+                  aria-label="Back to game"
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] font-bold ${
+                    isLightSlide
+                      ? 'bg-[#141923]/15 text-[#141923] hover:bg-[#141923]/25'
+                      : 'bg-white/15 text-white hover:bg-white/25'
+                  }`}
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  BACK
+                </button>
+                <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wider uppercase">
+                  <Disc3 className="h-4 w-4" />
+                  OIBAF WRAPPED
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -357,9 +379,12 @@ export function WrappedScreen({
                   side="A"
                   progress={0.45}
                   vuLevel={0.62}
-                  labelTitle="Oibaf Wrapped"
-                  labelSubtitle={`${rounds.length} TRACKS • ${accuracyPct}%`}
-                  accentColor="#F25C22"
+                  sideATitle="Oibaf Wrapped"
+                  sideASubtitle={`${rounds.length} TRACKS • ${accuracyPct}%`}
+                  sideAAccent="#F25C22"
+                  sideBTitle="Side B • Mixtape"
+                  sideBSubtitle={`${rounds.length} TRACKS`}
+                  sideBAccent="#1F4E8C"
                   actionEvent={actionEvent}
                   actionNonce={actionNonce}
                   onManualFlip={() => {
@@ -487,9 +512,12 @@ export function WrappedScreen({
                   side={deckSide}
                   progress={deckProgress}
                   vuLevel={audioState ? 0.65 : 0}
-                  labelTitle={featuredRound.secretWord || `Track #${featuredRound.roundNumber}`}
-                  labelSubtitle={`${getPlayer(featuredRound.speakerId)?.name} -> ${getPlayer(featuredRound.guesserId)?.name}`}
-                  accentColor="#22A055"
+                  sideATitle={featuredRound.secretWord || `Track #${featuredRound.roundNumber}`}
+                  sideASubtitle={`SIDE A • ${getPlayer(featuredRound.speakerId)?.name ?? ''}`}
+                  sideAAccent="#22A055"
+                  sideBTitle={`${getPlayer(featuredRound.guesserId)?.name ?? ''} • Final`}
+                  sideBSubtitle={`TRACK #${featuredRound.roundNumber}`}
+                  sideBAccent="#F25C22"
                   actionEvent={actionEvent}
                   actionNonce={actionNonce}
                   onManualFlip={() => {
@@ -576,6 +604,20 @@ export function WrappedScreen({
 
         <header className="brushed-aluminum mb-3 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 sm:px-4 lg:mb-4">
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playMechClick('stop')
+                stopEverything()
+                onBackToGame()
+              }}
+              aria-label="Back to game"
+              title="Back to game"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[#142540]/35 bg-[#EEF2F7] px-2 font-mono text-[10px] font-bold text-[#142540] hover:bg-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 stroke-[2.5]" />
+              <span className="hidden sm:inline">BACK</span>
+            </button>
             <img src="/mascot.png" alt="" className="h-8 w-8 -rotate-6 object-contain" />
             <div>
               <h1 className="font-display text-lg leading-none font-bold text-[#142540]">
@@ -611,13 +653,24 @@ export function WrappedScreen({
               side={deckSide}
               progress={deckProgress}
               vuLevel={audioState ? 0.65 : 0}
-              labelTitle={activeRound?.secretWord || 'Oibaf Mixtape'}
-              labelSubtitle={
+              sideATitle={activeRound?.secretWord || 'Oibaf Mixtape'}
+              sideASubtitle={
                 activeRound
-                  ? `T${String(activeRound.roundNumber).padStart(2, '0')} • ${getPlayer(activeRound.speakerId)?.name} -> ${getPlayer(activeRound.guesserId)?.name}`
+                  ? `T${String(activeRound.roundNumber).padStart(2, '0')} • ${getPlayer(activeRound.speakerId)?.name ?? ''}`
                   : 'OIBAF'
               }
-              accentColor={deckSide === 'B' ? '#F25C22' : '#1F4E8C'}
+              sideAAccent="#1F4E8C"
+              sideBTitle={
+                activeRound
+                  ? `${getPlayer(activeRound.guesserId)?.name ?? ''} • Final`
+                  : 'Side B'
+              }
+              sideBSubtitle={
+                activeRound
+                  ? `T${String(activeRound.roundNumber).padStart(2, '0')} • REVERSED`
+                  : 'OIBAF'
+              }
+              sideBAccent="#F25C22"
               actionEvent={actionEvent}
               actionNonce={actionNonce}
               onManualFlip={() => {

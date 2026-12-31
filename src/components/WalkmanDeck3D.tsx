@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { Rotate3d } from 'lucide-react'
 
@@ -18,9 +18,12 @@ interface WalkmanDeck3DProps {
   progress: number
   /** 0..1 live microphone / audio level for reactive LEDs & chassis bounce */
   vuLevel?: number
-  labelTitle: string
-  labelSubtitle: string
-  accentColor?: string
+  sideATitle: string
+  sideASubtitle: string
+  sideAAccent?: string
+  sideBTitle?: string
+  sideBSubtitle?: string
+  sideBAccent?: string
   /** Triggered choreography events (flip, eject-swap, hotline, win, miss) */
   actionEvent?: WalkmanActionEvent
   actionNonce?: number
@@ -254,9 +257,12 @@ export function WalkmanDeck3D({
   side,
   progress,
   vuLevel = 0,
-  labelTitle,
-  labelSubtitle,
-  accentColor = '#1F4E8C',
+  sideATitle,
+  sideASubtitle,
+  sideAAccent = '#1F4E8C',
+  sideBTitle = 'Side B • Mimic',
+  sideBSubtitle = 'OIBAF • K7-90',
+  sideBAccent = '#F25C22',
   actionEvent = null,
   actionNonce = 0,
   onManualFlip,
@@ -327,21 +333,34 @@ export function WalkmanDeck3D({
     }
   }, [actionEvent, actionNonce])
 
-  // Live canvas label updates
-  useEffect(() => {
-    if (side === 'A' && labelMatARef.current) {
+  // Live canvas label updates for BOTH sides synchronously before paint (guarantees Side A redacts BEFORE frame 0 of flip!)
+  useLayoutEffect(() => {
+    if (labelMatARef.current) {
       const old = labelMatARef.current.map
-      labelMatARef.current.map = drawCassetteLabelTexture('A', labelTitle, labelSubtitle, accentColor)
+      labelMatARef.current.map = drawCassetteLabelTexture(
+        'A',
+        sideATitle,
+        sideASubtitle,
+        sideAAccent,
+      )
       labelMatARef.current.needsUpdate = true
       old?.dispose()
     }
-    if (side === 'B' && labelMatBRef.current) {
+  }, [sideATitle, sideASubtitle, sideAAccent])
+
+  useLayoutEffect(() => {
+    if (labelMatBRef.current) {
       const old = labelMatBRef.current.map
-      labelMatBRef.current.map = drawCassetteLabelTexture('B', labelTitle, labelSubtitle, accentColor)
+      labelMatBRef.current.map = drawCassetteLabelTexture(
+        'B',
+        sideBTitle,
+        sideBSubtitle,
+        sideBAccent,
+      )
       labelMatBRef.current.needsUpdate = true
       old?.dispose()
     }
-  }, [side, labelTitle, labelSubtitle, accentColor])
+  }, [sideBTitle, sideBSubtitle, sideBAccent])
 
   useEffect(() => {
     const host = containerRef.current
@@ -581,7 +600,7 @@ export function WalkmanDeck3D({
     // Dynamic Side A & Side B K7 Labels
     const labelGeo = new THREE.PlaneGeometry(3.6, 2.24)
     const labelMatA = new THREE.MeshStandardMaterial({
-      map: drawCassetteLabelTexture('A', labelTitle, labelSubtitle, accentColor),
+      map: drawCassetteLabelTexture('A', sideATitle, sideASubtitle, sideAAccent),
       transparent: true,
       roughness: 0.62,
     })
@@ -591,7 +610,7 @@ export function WalkmanDeck3D({
     cassette.add(labelMeshA)
 
     const labelMatB = new THREE.MeshStandardMaterial({
-      map: drawCassetteLabelTexture('B', 'Side B • Mimic', 'OIBAF • K7-90', '#F25C22'),
+      map: drawCassetteLabelTexture('B', sideBTitle, sideBSubtitle, sideBAccent),
       transparent: true,
       roughness: 0.62,
     })

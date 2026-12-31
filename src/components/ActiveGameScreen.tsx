@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRightLeft,
   Check,
   ChevronDown,
@@ -72,6 +73,7 @@ interface ActiveGameScreenProps {
   onIncrementFinalReplay: () => void
   onMarkVerdict: (correct: boolean) => void
   onNextRound: () => void
+  onGoBack: () => void
   onEndGame: () => void
   onBackToLobby: () => void
 }
@@ -114,6 +116,7 @@ export function ActiveGameScreen({
   onIncrementFinalReplay,
   onMarkVerdict,
   onNextRound,
+  onGoBack,
   onEndGame,
   onBackToLobby,
 }: ActiveGameScreenProps) {
@@ -413,29 +416,47 @@ export function ActiveGameScreen({
           ? (originalClip?.durationSec ?? 0)
           : (mimicClip?.durationSec ?? originalClip?.durationSec ?? 0)
 
-  const cassetteLabelTitle =
+  // Redact Side A immediately on handoff, record-mimic, and unrevealed guess-verdict so the flip NEVER exposes the word!
+  const isSideASecretVisible =
+    phase === 'record-original' ||
+    phase === 'round-summary' ||
+    (phase === 'guess-verdict' && revealed)
+
+  const sideATitle = isSideASecretVisible
+    ? (phase === 'round-summary'
+        ? lastCompletedRound?.secretWord || `Tape ${roundNumber}`
+        : secretWord.trim() || speaker.name)
+    : '••• HIDDEN •••'
+
+  const sideASubtitle = `R${roundNumber} • ${speaker.name}`
+  const sideBTitle = phase === 'handoff' ? `Pass to ${guesser.name}` : `${guesser.name} • Side B`
+  const sideBSubtitle = `R${roundNumber} • ${speaker.name} -> ${guesser.name}`
+
+  const sideAAccent =
+    phase === 'round-summary'
+      ? lastCompletedRound?.correct
+        ? '#22A055'
+        : '#E03131'
+      : speaker.color
+
+  const backLabel =
     phase === 'record-original'
-      ? secretWord.trim() || speaker.name
+      ? rounds.length === 0
+        ? 'LOBBY'
+        : 'PREV'
       : phase === 'handoff'
-        ? `Pass to ${guesser.name}`
+        ? 'SIDE A'
         : phase === 'record-mimic'
-          ? `${guesser.name} • Side B`
+          ? 'HANDOFF'
           : phase === 'guess-verdict'
-            ? revealed && secretWord.trim()
-              ? secretWord.trim()
-              : `${guesser.name} • Side B`
-            : lastCompletedRound?.secretWord || `Tape ${roundNumber}`
+            ? 'SIDE B'
+            : 'RESCORE'
 
-  const cassetteLabelSubtitle = `R${roundNumber} • ${speaker.name} -> ${guesser.name}`
-
-  const cassetteAccent =
-    phase === 'record-original'
-      ? speaker.color
-      : phase === 'round-summary'
-        ? lastCompletedRound?.correct
-          ? '#22A055'
-          : '#E03131'
-        : guesser.color
+  const handleBackClick = () => {
+    playMechClick('stop')
+    stopAllPlayback()
+    onGoBack()
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-3 py-3 sm:max-w-lg sm:px-5 sm:py-6 lg:max-w-5xl lg:px-8">
@@ -446,14 +467,24 @@ export function ActiveGameScreen({
         <span className="screw-head absolute right-3 bottom-3" aria-hidden="true" />
 
         {/* Brushed Aluminum Top Bar */}
-        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-1.5 rounded-2xl px-3 py-2 sm:px-4 lg:mb-4">
-          <div className="flex min-w-0 items-center gap-1.5">
+        <header className="brushed-aluminum mb-3 flex items-center justify-between gap-1.5 rounded-2xl px-2.5 py-2 sm:px-4 lg:mb-4">
+          <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleBackClick}
+              aria-label={`Back to ${backLabel}`}
+              title={`Back to ${backLabel}`}
+              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#142540]/35 bg-[#EEF2F7] font-mono text-[10px] font-bold text-[#142540] hover:bg-white sm:w-auto sm:px-2"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 stroke-[2.5]" />
+              <span className="hidden sm:inline">{backLabel}</span>
+            </button>
             <img
               src="/mascot.png"
-              alt=""
-              className="h-7 w-7 shrink-0 -rotate-6 object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)]"
+              alt="Oibaf"
+              className="h-6 w-6 shrink-0 -rotate-6 object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)] sm:h-7 sm:w-7"
             />
-            <span className="font-display text-base leading-none font-bold text-[#142540]">
+            <span className="hidden font-display text-base leading-none font-bold text-[#142540] min-[410px]:inline">
               OIBAF
             </span>
             <span className="whitespace-nowrap rounded bg-[#142540] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F5EFE0] tabular-nums">
@@ -461,7 +492,7 @@ export function ActiveGameScreen({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -470,7 +501,7 @@ export function ActiveGameScreen({
                 setMechSfxMuted(next)
               }}
               aria-label={sfxMuted ? 'Unmute button clicks' : 'Mute button clicks'}
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-[#142540]/30 bg-[#EEF2F7] text-[#142540] hover:bg-white"
+              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#142540]/30 bg-[#EEF2F7] text-[#142540] hover:bg-white"
             >
               {sfxMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
             </button>
@@ -481,7 +512,7 @@ export function ActiveGameScreen({
                 playMechClick('press')
                 setShowScoreboard((v) => !v)
               }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#142540]/35 bg-[#EEF2F7] px-2.5 py-1 font-mono text-[11px] font-bold text-[#142540] hover:bg-white"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-[#142540]/35 bg-[#EEF2F7] px-2 py-1 font-mono text-[11px] font-bold text-[#142540] hover:bg-white sm:px-2.5"
             >
               <Trophy className="h-3 w-3 text-[#F25C22]" />
               <span>PTS</span>
@@ -495,7 +526,7 @@ export function ActiveGameScreen({
             <button
               type="button"
               onClick={handleEndButton}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 font-mono text-[11px] font-bold ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] font-bold sm:px-2.5 ${
                 rounds.length > 0
                   ? 'bg-[#E03131] text-white hover:bg-[#F03E3E]'
                   : 'bg-[#142540] text-[#F5EFE0]'
@@ -575,9 +606,12 @@ export function ActiveGameScreen({
               side={cassetteSide}
               progress={activeProgress}
               vuLevel={vuLevel}
-              labelTitle={cassetteLabelTitle}
-              labelSubtitle={cassetteLabelSubtitle}
-              accentColor={cassetteAccent}
+              sideATitle={sideATitle}
+              sideASubtitle={sideASubtitle}
+              sideAAccent={sideAAccent}
+              sideBTitle={sideBTitle}
+              sideBSubtitle={sideBSubtitle}
+              sideBAccent={guesser.color}
               actionEvent={actionEvent}
               actionNonce={actionNonce}
               onManualFlip={() => {
