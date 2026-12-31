@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
@@ -18,16 +18,19 @@ import {
   RotateCcw,
   Square,
   Trophy,
+  Undo2,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react'
+import type { VerdictFlash } from '../App'
 import {
   formatTime,
   playAudioBuffer,
   playBeforeAndAfter,
   startMicRecording,
   stopAllPlayback,
+  unlockAudioForBluetooth,
   type RecordingSession,
 } from '../lib/audioEngine'
 import {
@@ -52,29 +55,29 @@ interface ActiveGameScreenProps {
   roundNumber: number
   speakerId: string
   guesserId: string
-  nextPair: { speakerId: string; guesserId: string }
   category: CategoryId
   customTheme: string
   secretWord: string
   originalClip: AudioClip | null
   mimicClip: AudioClip | null
   reversedReplays: number
-  lastCompletedRound: RoundRecord | null
+  autoFillNonce: number
+  autoPlayFinalNonce: number
+  verdictFlash: VerdictFlash | null
+  onDismissVerdictFlash: () => void
+  onUndoLastRound: () => void
   onSelectCategory: (category: CategoryId) => void
   onChangeCustomTheme: (theme: string) => void
   onChangePair: (speakerId: string, guesserId: string) => void
   onChangeSecretWord: (word: string) => void
   onOriginalRecorded: (clip: AudioClip) => void
   onClearOriginal: () => void
-  onProceedToHandoff: () => void
-  onGuesserReady: () => void
+  onPassToGuesser: () => void
   onIncrementReversedReplay: () => void
   onMimicRecorded: (clip: AudioClip) => void
-  onClearMimic: () => void
-  onProceedToGuess: () => void
+  onRedoMimic: () => void
   onIncrementFinalReplay: () => void
   onMarkVerdict: (correct: boolean) => void
-  onNextRound: () => void
   onGoBack: () => void
   onRestartGame: () => void
   onEndGame: () => void
@@ -90,6 +93,7 @@ type PlayingSlot =
   | 'before-after'
 
 const MAX_RECORD_MS = 12000
+const HOLD_THRESHOLD_MS = 320
 
 export function ActiveGameScreen({
   players,
@@ -98,29 +102,29 @@ export function ActiveGameScreen({
   roundNumber,
   speakerId,
   guesserId,
-  nextPair,
   category,
   customTheme,
   secretWord,
   originalClip,
   mimicClip,
   reversedReplays,
-  lastCompletedRound,
+  autoFillNonce,
+  autoPlayFinalNonce,
+  verdictFlash,
+  onDismissVerdictFlash,
+  onUndoLastRound,
   onSelectCategory,
   onChangeCustomTheme,
   onChangePair,
   onChangeSecretWord,
   onOriginalRecorded,
   onClearOriginal,
-  onProceedToHandoff,
-  onGuesserReady,
+  onPassToGuesser,
   onIncrementReversedReplay,
   onMimicRecorded,
-  onClearMimic,
-  onProceedToGuess,
+  onRedoMimic,
   onIncrementFinalReplay,
   onMarkVerdict,
-  onNextRound,
   onGoBack,
   onRestartGame,
   onEndGame,
@@ -151,8 +155,17 @@ export function ActiveGameScreen({
   const [elapsedMs, setElapsedMs] = useState(0)
   const [vuLevel, setVuLevel] = useState(0)
   const [recError, setRecError] = useState<string | null>(null)
+
   const recSessionRef = useRef<RecordingSession | null>(null)
+  const isStartingRecRef = useRef(false)
+  const stopWhileStartingRef = useRef(false)
+  const recTargetRef = useRef<'original' | 'mimic'>('original')
+  const pointerDownAtRef = useRef(0)
+  const pointerStartedNewRecRef = useRef(false)
   const mountedRef = useRef(true)
+
+  const lastAutoFillNonceRef = useRef(0)
+  const lastAutoPlayNonceRef = useRef(0)
 
   const triggerWalkman = (ev: WalkmanActionEvent) => {
     setActionEvent(ev)
@@ -161,8 +174,6 @@ export function ActiveGameScreen({
 
   const speaker = players.find((p) => p.id === speakerId) ?? players[0]
   const guesser = players.find((p) => p.id === guesserId) ?? players[1]
-  const nextSpeaker = players.find((p) => p.id === nextPair.speakerId) ?? players[0]
-  const nextGuesser = players.find((p) => p.id === nextPair.guesserId) ?? players[1]
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score)
 
   useEffect(() => {
@@ -174,9 +185,12 @@ export function ActiveGameScreen({
     }
   }, [])
 
+  // Reset transient media state when switching phases or rounds
   useEffect(() => {
     recSessionRef.current?.cancel()
     recSessionRef.current = null
+    isStartingRecRef.current = false
+    stopWhileStartingRef.current = false
     stopAllPlayback()
     setIsRecording(false)
     setIsProcessing(false)
@@ -190,11 +204,81 @@ export function ActiveGameScreen({
     setShowPairPicker(false)
     setConfirmEnd(false)
     setConfirmRestart(false)
-    setIdeaSource(null)
     if (phase !== 'guess-verdict') {
       setRevealed(false)
     }
   }, [phase, roundNumber])
+
+  // Auto-dismiss celebratory verdict banner after 2.4s (still gives quick window for 1-tap UNDO)
+  useEffect(() => {
+    if (!verdictFlash) return
+    const timer = window.setTimeout(() => {
+      onDismissVerdictFlash()
+    }, 2600)
+    return () => window.clearTimeout(timer)
+  }, [verdictFlash, onDismissVerdictFlash])
+
+  // Auto-fill fresh AI idea at the start of every new round
+  useEffect(() => {
+    if (autoFillNonce === 0 || autoFillNonce === lastAutoFillNonceRef.current) return
+    if (phase !== 'record-original') return
+    lastAutoFillNonceRef.current = autoFillNonce
+
+    if (category === 'custom' && customTheme.trim().length < 2) {
+      setIdeaSource(null)
+      return
+    }
+
+    let cancelled = false
+    setLoadingIdea(true)
+    void getNextCategoryPrompt(category, customTheme)
+      .then(({ prompt, fromAi }) => {
+        if (!cancelled && mountedRef.current) {
+          onChangeSecretWord(prompt)
+          setIdeaSource(fromAi ? 'ai' : 'local')
+        }
+      })
+      .finally(() => {
+        if (!cancelled && mountedRef.current) setLoadingIdea(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFillNonce, phase])
+
+  // Auto-play Final Reversed clip immediately when Side B finishes recording
+  useEffect(() => {
+    if (autoPlayFinalNonce === 0 || autoPlayFinalNonce === lastAutoPlayNonceRef.current) return
+    if (phase !== 'guess-verdict' || !mimicClip) return
+    lastAutoPlayNonceRef.current = autoPlayFinalNonce
+
+    const timer = window.setTimeout(() => {
+      if (!mountedRef.current) return
+      setPlayingSlot('final-reversed')
+      setProgress(0)
+      onIncrementFinalReplay()
+      playAudioBuffer(mimicClip.reversedBuffer, {
+        onProgress: (p) => {
+          if (mountedRef.current) {
+            setProgress(p)
+            setVuLevel(0.28 + Math.abs(Math.sin(p * 32)) * 0.55)
+          }
+        },
+        onEnded: () => {
+          if (mountedRef.current) {
+            setPlayingSlot('none')
+            setProgress(0)
+            setVuLevel(0)
+          }
+        },
+      })
+    }, 120)
+
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlayFinalNonce, phase, mimicClip])
 
   const handleGenerateIdea = async () => {
     if (loadingIdea) return
@@ -213,40 +297,47 @@ export function ActiveGameScreen({
     }
   }
 
-  const handleToggleRecord = async (target: 'original' | 'mimic') => {
-    if (isProcessing) return
-    setRecError(null)
+  const finalizeRecording = async () => {
+    const session = recSessionRef.current
+    if (!session) return
+    recSessionRef.current = null
+    const target = recTargetRef.current
 
-    if (isRecording && recSessionRef.current) {
-      playMechClick('stop')
-      setIsRecording(false)
-      setIsProcessing(true)
-      const session = recSessionRef.current
-      recSessionRef.current = null
-      try {
-        const clip = await session.stop()
-        if (mountedRef.current) {
-          setIsProcessing(false)
-          setElapsedMs(0)
-          setVuLevel(0)
-          if (target === 'original') onOriginalRecorded(clip)
-          else onMimicRecorded(clip)
-        }
-      } catch (err) {
-        if (mountedRef.current) {
-          setIsProcessing(false)
-          setElapsedMs(0)
-          setVuLevel(0)
-          const msg = err instanceof Error ? err.message : 'Recording failed.'
-          if (msg !== 'CANCELLED') setRecError(msg)
-        }
+    playMechClick('stop')
+    setIsRecording(false)
+    setIsProcessing(true)
+    try {
+      const clip = await session.stop()
+      if (mountedRef.current) {
+        setIsProcessing(false)
+        setElapsedMs(0)
+        setVuLevel(0)
+        if (target === 'original') onOriginalRecorded(clip)
+        else onMimicRecorded(clip)
       }
-      return
+    } catch (err) {
+      if (mountedRef.current) {
+        setIsProcessing(false)
+        setElapsedMs(0)
+        setVuLevel(0)
+        const msg = err instanceof Error ? err.message : 'Recording failed.'
+        if (msg !== 'CANCELLED') setRecError(msg)
+      }
     }
+  }
 
+  const beginRecording = async (target: 'original' | 'mimic') => {
+    if (isProcessing || isRecording || isStartingRecRef.current) return
+    unlockAudioForBluetooth()
+    setRecError(null)
     stopAllPlayback()
     setPlayingSlot('none')
     playMechClick('rec')
+
+    isStartingRecRef.current = true
+    stopWhileStartingRef.current = false
+    recTargetRef.current = target
+
     try {
       const session = await startMicRecording({
         maxDurationMs: MAX_RECORD_MS,
@@ -275,29 +366,81 @@ export function ActiveGameScreen({
           if (mountedRef.current) {
             setIsRecording(false)
             setIsProcessing(false)
+            setElapsedMs(0)
+            setVuLevel(0)
             setRecError(err.message)
           }
         },
       })
+
+      isStartingRecRef.current = false
       if (!mountedRef.current) {
         session.cancel()
         return
       }
+
       recSessionRef.current = session
       setIsRecording(true)
-      setElapsedMs(0)
+
+      // If user held & released while getUserMedia was still spinning up, stop cleanly now
+      if (stopWhileStartingRef.current) {
+        stopWhileStartingRef.current = false
+        void finalizeRecording()
+      }
     } catch (err) {
+      isStartingRecRef.current = false
+      stopWhileStartingRef.current = false
       if (mountedRef.current) {
-        const raw = err instanceof Error ? err.message : 'Microphone access failed.'
-        const isDenied =
-          raw.toLowerCase().includes('permission') ||
-          raw.toLowerCase().includes('denied') ||
-          raw.toLowerCase().includes('notallowed')
-        setRecError(
-          isDenied
-            ? 'Microphone blocked. Allow mic access in browser settings and press REC again.'
-            : raw,
-        )
+        const msg =
+          err instanceof DOMException && err.name === 'NotAllowedError'
+            ? 'Microphone permission denied.'
+            : err instanceof Error
+              ? err.message
+              : 'Could not access microphone.'
+        setRecError(msg)
+      }
+    }
+  }
+
+  /**
+   * Hybrid Walkie-Talkie Hold + Quick-Tap gesture:
+   * - Hold (>= 320ms) & release -> records while held, stops on release (1 gesture!).
+   * - Quick tap (< 320ms) -> stays recording until tapped again.
+   */
+  const handleRecPointerDown = (
+    e: ReactPointerEvent<HTMLButtonElement>,
+    target: 'original' | 'mimic',
+  ) => {
+    if (isProcessing) return
+    e.preventDefault()
+
+    // If already recording (from a quick tap), tapping stops it immediately
+    if (isRecording && recSessionRef.current) {
+      pointerStartedNewRecRef.current = false
+      void finalizeRecording()
+      return
+    }
+
+    pointerDownAtRef.current = performance.now()
+    pointerStartedNewRecRef.current = true
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // ignore if capture unavailable
+    }
+    void beginRecording(target)
+  }
+
+  const handleRecPointerUp = () => {
+    if (!pointerStartedNewRecRef.current) return
+    pointerStartedNewRecRef.current = false
+
+    const heldMs = performance.now() - pointerDownAtRef.current
+    if (heldMs >= HOLD_THRESHOLD_MS) {
+      if (isStartingRecRef.current) {
+        stopWhileStartingRef.current = true
+      } else if (recSessionRef.current) {
+        void finalizeRecording()
       }
     }
   }
@@ -305,9 +448,9 @@ export function ActiveGameScreen({
   const togglePlay = (
     slot: Exclude<PlayingSlot, 'none' | 'before-after'>,
     buffer: AudioBuffer,
-    options?: { rate?: number; onStart?: () => void },
+    opts?: { rate?: number; onStart?: () => void },
   ) => {
-    if (isRecording) return
+    unlockAudioForBluetooth()
     if (playingSlot === slot) {
       playMechClick('stop')
       stopAllPlayback()
@@ -316,55 +459,70 @@ export function ActiveGameScreen({
       setVuLevel(0)
       return
     }
+
     playMechClick('press')
-    options?.onStart?.()
     setPlayingSlot(slot)
     setProgress(0)
+    opts?.onStart?.()
     playAudioBuffer(buffer, {
-      playbackRate: options?.rate ?? 1,
+      playbackRate: opts?.rate ?? 1,
       onProgress: (p) => {
-        setProgress(p)
-        setVuLevel(0.35 + Math.abs(Math.sin(p * 26)) * 0.52)
+        if (mountedRef.current) {
+          setProgress(p)
+          setVuLevel(0.28 + Math.abs(Math.sin(p * 32)) * 0.55)
+        }
       },
       onEnded: () => {
-        setPlayingSlot('none')
-        setProgress(0)
-        setVuLevel(0)
+        if (mountedRef.current) {
+          setPlayingSlot('none')
+          setProgress(0)
+          setVuLevel(0)
+        }
       },
     })
   }
 
-  const toggleBeforeAfter = (orig: AudioBuffer, finalRev: AudioBuffer) => {
+  const toggleBeforeAfter = (first: AudioBuffer, second: AudioBuffer) => {
+    unlockAudioForBluetooth()
     if (playingSlot === 'before-after') {
       playMechClick('stop')
       stopAllPlayback()
       setPlayingSlot('none')
+      setBeforeAfterStage('idle')
       setProgress(0)
       setSecondProgress(0)
-      setBeforeAfterStage('idle')
       setVuLevel(0)
       return
     }
+
     playMechClick('press')
     setPlayingSlot('before-after')
     setProgress(0)
     setSecondProgress(0)
-    playBeforeAndAfter(orig, finalRev, {
-      onStage: (stage) => setBeforeAfterStage(stage),
+    playBeforeAndAfter(first, second, {
+      onStage: (stage) => {
+        if (mountedRef.current) setBeforeAfterStage(stage)
+      },
       onFirstProgress: (p) => {
-        setProgress(p)
-        setVuLevel(0.38 + Math.abs(Math.sin(p * 24)) * 0.5)
+        if (mountedRef.current) {
+          setProgress(p)
+          setVuLevel(0.32 + Math.abs(Math.sin(p * 26)) * 0.5)
+        }
       },
       onSecondProgress: (p) => {
-        setSecondProgress(p)
-        setVuLevel(0.38 + Math.abs(Math.cos(p * 24)) * 0.5)
+        if (mountedRef.current) {
+          setSecondProgress(p)
+          setVuLevel(0.32 + Math.abs(Math.sin(p * 26)) * 0.5)
+        }
       },
       onEnded: () => {
-        setPlayingSlot('none')
-        setProgress(0)
-        setSecondProgress(0)
-        setBeforeAfterStage('idle')
-        setVuLevel(0)
+        if (mountedRef.current) {
+          setPlayingSlot('none')
+          setBeforeAfterStage('idle')
+          setProgress(0)
+          setSecondProgress(0)
+          setVuLevel(0)
+        }
       },
     })
   }
@@ -376,11 +534,6 @@ export function ActiveGameScreen({
       onBackToLobby()
       return
     }
-    if (phase === 'round-summary') {
-      stopAllPlayback()
-      onEndGame()
-      return
-    }
     setConfirmEnd(true)
   }
 
@@ -389,9 +542,7 @@ export function ActiveGameScreen({
       ? 'A'
       : phase === 'guess-verdict' && (playingSlot === 'original' || beforeAfterStage === 'first')
         ? 'A'
-        : phase === 'round-summary' && beforeAfterStage === 'first'
-          ? 'A'
-          : 'B'
+        : 'B'
 
   const cassetteTransport: WalkmanTransport = isRecording
     ? 'recording'
@@ -403,9 +554,7 @@ export function ActiveGameScreen({
           playingSlot === 'mimic' ||
           (playingSlot === 'before-after' && beforeAfterStage === 'first')
         ? 'playing-forward'
-        : phase === 'handoff'
-          ? 'ejecting'
-          : 'idle'
+        : 'idle'
 
   const activeProgress = isRecording
     ? elapsedMs / MAX_RECORD_MS
@@ -425,41 +574,27 @@ export function ActiveGameScreen({
           ? (originalClip?.durationSec ?? 0)
           : (mimicClip?.durationSec ?? originalClip?.durationSec ?? 0)
 
-  // Redact Side A immediately on handoff, record-mimic, and unrevealed guess-verdict so the flip NEVER exposes the word!
+  // Redact Side A immediately on record-mimic and unrevealed guess-verdict so the 3D flip NEVER exposes the word!
   const isSideASecretVisible =
-    phase === 'record-original' ||
-    phase === 'round-summary' ||
-    (phase === 'guess-verdict' && revealed)
+    phase === 'record-original' || (phase === 'guess-verdict' && revealed)
 
   const sideATitle = isSideASecretVisible
-    ? (phase === 'round-summary'
-        ? lastCompletedRound?.secretWord || `Tape ${roundNumber}`
-        : secretWord.trim() || speaker.name)
+    ? secretWord.trim() || speaker.name
     : '••• HIDDEN •••'
 
   const sideASubtitle = `R${roundNumber} • ${speaker.name}`
-  const sideBTitle = phase === 'handoff' ? `Pass to ${guesser.name}` : `${guesser.name} • Side B`
+  const sideBTitle = `${guesser.name} • Side B`
   const sideBSubtitle = `R${roundNumber} • ${speaker.name} -> ${guesser.name}`
-
-  const sideAAccent =
-    phase === 'round-summary'
-      ? lastCompletedRound?.correct
-        ? '#22A055'
-        : '#E03131'
-      : speaker.color
+  const sideAAccent = speaker.color
 
   const backLabel =
     phase === 'record-original'
       ? rounds.length === 0
         ? 'LOBBY'
-        : 'PREV'
-      : phase === 'handoff'
+        : 'RESCORE'
+      : phase === 'record-mimic'
         ? 'SIDE A'
-        : phase === 'record-mimic'
-          ? 'HANDOFF'
-          : phase === 'guess-verdict'
-            ? 'SIDE B'
-            : 'RESCORE'
+        : 'SIDE B'
 
   const handleBackClick = () => {
     playMechClick('stop')
@@ -475,7 +610,7 @@ export function ActiveGameScreen({
         <span className="screw-head absolute bottom-2.5 left-2.5" aria-hidden="true" />
         <span className="screw-head absolute right-2.5 bottom-2.5" aria-hidden="true" />
 
-        {/* Compact Utility Controls Strip (no bulky header) */}
+        {/* Compact Utility Controls Strip */}
         <div className="mb-2 flex shrink-0 items-center justify-between gap-1.5 sm:mb-2.5 lg:mb-3">
           <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
             <button
@@ -561,12 +696,51 @@ export function ActiveGameScreen({
           </div>
         </div>
 
+        {/* Celebratory Non-Blocking Verdict Toast (auto-advances straight to next round, with 1-tap UNDO) */}
+        {verdictFlash && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`animate-deck-in absolute inset-x-2.5 top-[48px] z-25 flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 shadow-2xl sm:inset-x-4 sm:top-[58px] lg:left-auto lg:right-5 lg:w-[440px] ${
+              verdictFlash.correct
+                ? 'border-[#22C55E] bg-[#0B2B1A]/95 text-white'
+                : 'border-[#EF4444] bg-[#3B0C0C]/95 text-white'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className={`rounded px-2 py-0.5 font-mono text-xs font-bold ${
+                  verdictFlash.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
+                }`}
+              >
+                {verdictFlash.correct ? '+1 PT' : '0 PTS'}
+              </span>
+              <span className="font-display text-sm font-bold sm:text-base">
+                {verdictFlash.correct
+                  ? `${verdictFlash.guesserName} got it!`
+                  : `${verdictFlash.guesserName} missed`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playMechClick('stop')
+                onUndoLastRound()
+              }}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-white/15 px-2.5 py-1 font-mono text-xs font-bold text-white hover:bg-white/25"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+              UNDO
+            </button>
+          </div>
+        )}
+
         {/* Restart Whole Game Confirmation Overlay */}
         {confirmRestart && (
           <div
             role="dialog"
             aria-label="Restart game confirmation"
-            className="machined-slate animate-deck-in absolute inset-x-2.5 top-[48px] z-30 rounded-xl border border-[#F25C22]/70 p-4 shadow-2xl sm:inset-x-4 sm:top-[60px] lg:left-auto lg:right-5 lg:w-[440px]"
+            className="machined-slate animate-deck-in absolute inset-x-2.5 top-[48px] z-30 rounded-xl border border-[#F25C22]/70 p-4 shadow-2xl sm:inset-x-4 sm:top-[58px] lg:left-auto lg:right-5 lg:w-[440px]"
           >
             <p className="font-display text-lg font-bold text-white">Restart whole game?</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -605,7 +779,7 @@ export function ActiveGameScreen({
           </div>
         )}
 
-        {/* Scoreboard Overlay Drawer (floats over deck so it never causes scroll) */}
+        {/* Scoreboard Overlay Drawer */}
         {showScoreboard && (
           <section
             aria-label="Scoreboard"
@@ -719,13 +893,13 @@ export function ActiveGameScreen({
             </div>
           </div>
 
-          {/* RIGHT COLUMN: PHASE CONTROLS */}
+          {/* RIGHT COLUMN: SIMPLIFIED 3-SCREEN PHASE CONTROLS */}
           <main
             key={phase}
             className="animate-deck-in flex shrink-0 flex-col gap-2 sm:gap-3 lg:col-span-5 lg:min-h-0 lg:justify-between lg:overflow-y-auto"
           >
             <div className="space-y-2 sm:space-y-3">
-              {/* PHASE 1: SPEAKER RECORDS SIDE A */}
+              {/* SCREEN 1: SPEAKER RECORDS SIDE A */}
               {phase === 'record-original' && (
                 <>
                   <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
@@ -817,7 +991,9 @@ export function ActiveGameScreen({
                       </select>
                       <button
                         type="button"
-                        disabled={loadingIdea || (category === 'custom' && customTheme.trim().length < 2)}
+                        disabled={
+                          loadingIdea || (category === 'custom' && customTheme.trim().length < 2)
+                        }
                         onClick={handleGenerateIdea}
                         title={
                           category === 'custom' && customTheme.trim().length < 2
@@ -914,8 +1090,18 @@ export function ActiveGameScreen({
                       type="button"
                       data-latched={isRecording}
                       disabled={isProcessing}
-                      onClick={() => handleToggleRecord('original')}
-                      className={`piano-key flex w-full cursor-pointer flex-col items-center justify-center gap-1 py-4 sm:py-5 ${
+                      onPointerDown={(e) => handleRecPointerDown(e, 'original')}
+                      onPointerUp={handleRecPointerUp}
+                      onPointerCancel={handleRecPointerUp}
+                      onContextMenu={(e) => e.preventDefault()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          if (isRecording) void finalizeRecording()
+                          else void beginRecording('original')
+                        }
+                      }}
+                      className={`piano-key flex w-full touch-none select-none cursor-pointer flex-col items-center justify-center gap-1 py-4 sm:py-5 ${
                         isRecording
                           ? 'bg-[#B91C1C] text-white'
                           : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
@@ -925,12 +1111,12 @@ export function ActiveGameScreen({
                         {isRecording ? (
                           <>
                             <Square className="h-6 w-6 fill-current" />
-                            <span>STOP</span>
+                            <span>RELEASE / STOP</span>
                           </>
                         ) : (
                           <>
                             <Mic className="h-6 w-6 stroke-[2.5]" />
-                            <span>{isProcessing ? 'PROCESSING...' : 'REC SIDE A'}</span>
+                            <span>{isProcessing ? 'PROCESSING...' : 'HOLD TO REC A'}</span>
                           </>
                         )}
                       </div>
@@ -986,7 +1172,7 @@ export function ActiveGameScreen({
                         onClick={() => {
                           playMechClick('eject')
                           stopAllPlayback()
-                          onProceedToHandoff()
+                          onPassToGuesser()
                         }}
                         className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#22A055] px-5 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-4 sm:text-xl"
                       >
@@ -998,30 +1184,7 @@ export function ActiveGameScreen({
                 </>
               )}
 
-              {/* PHASE 2: HANDOFF (3D DOOR OPENS & FLIPS K7 TO SIDE B!) */}
-              {phase === 'handoff' && (
-                <div className="machined-slate space-y-4 rounded-2xl p-4 text-center sm:p-6">
-                  <div className="flex flex-col items-center gap-2.5">
-                    <PlayerAvatar name={guesser.name} color={guesser.color} size="lg" />
-                    <h1 className="font-display text-2xl font-bold text-white uppercase sm:text-3xl lg:text-4xl">
-                      Pass to {guesser.name}
-                    </h1>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playMechClick('press')
-                      onGuesserReady()
-                    }}
-                    className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#22A055] px-5 py-4 font-display text-xl font-bold tracking-wider text-white uppercase sm:py-5 sm:text-2xl"
-                  >
-                    <Play className="h-6 w-6 fill-current" />
-                    <span>START SIDE B</span>
-                  </button>
-                </div>
-              )}
-
-              {/* PHASE 3: GUESSER LISTENS REVERSED & RECORDS SIDE B */}
+              {/* SCREEN 2: GUESSER LISTENS REVERSED & HOLDS TO REC SIDE B (auto-advances & plays Final!) */}
               {phase === 'record-mimic' && originalClip && (
                 <>
                   <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
@@ -1057,7 +1220,7 @@ export function ActiveGameScreen({
                         onStart: onIncrementReversedReplay,
                       })
                     }
-                    className="piano-key flex w-full cursor-pointer items-center justify-between bg-[#F25C22] px-4 py-3.5 text-white sm:px-5 sm:py-4"
+                    className="piano-key flex w-full cursor-pointer items-center justify-between bg-[#F25C22] px-4 py-4 text-white sm:px-5 sm:py-4.5"
                   >
                     <span className="flex items-center gap-2.5 font-display text-lg font-bold tracking-wider uppercase sm:text-xl">
                       {playingSlot === 'original-reversed' ? (
@@ -1082,89 +1245,67 @@ export function ActiveGameScreen({
                     </div>
                   )}
 
-                  {!mimicClip ? (
-                    <button
-                      type="button"
-                      data-latched={isRecording}
-                      disabled={isProcessing}
-                      onClick={() => handleToggleRecord('mimic')}
-                      className={`piano-key flex w-full cursor-pointer flex-col items-center justify-center gap-1 py-4 sm:py-5 ${
-                        isRecording
-                          ? 'bg-[#B91C1C] text-white'
-                          : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-wider uppercase sm:text-2xl">
-                        {isRecording ? (
-                          <>
-                            <Square className="h-6 w-6 fill-current" />
-                            <span>STOP</span>
-                          </>
-                        ) : (
-                          <>
-                            <Mic className="h-6 w-6 stroke-[2.5]" />
-                            <span>{isProcessing ? 'PROCESSING...' : 'REC SIDE B'}</span>
-                          </>
-                        )}
-                      </div>
-                      <span className="key-ridges mt-1 h-1.5 w-28 rounded-full opacity-70" />
-                    </button>
-                  ) : (
-                    <div className="space-y-2 sm:space-y-2.5">
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          data-latched={playingSlot === 'mimic'}
-                          onClick={() => togglePlay('mimic', mimicClip.buffer)}
-                          className="piano-key brushed-aluminum flex cursor-pointer items-center justify-center gap-2 py-3 font-mono text-sm font-bold text-[#142540] sm:text-base"
-                        >
-                          {playingSlot === 'mimic' ? (
-                            <Square className="h-4 w-4 fill-current text-[#E03131]" />
-                          ) : (
-                            <Play className="h-4 w-4 fill-current" />
-                          )}
-                          <span>{playingSlot === 'mimic' ? 'STOP' : 'PLAY B'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            playMechClick('stop')
-                            stopAllPlayback()
-                            onClearMimic()
-                          }}
-                          className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#2D3648] py-3 font-mono text-sm font-bold text-[#E2E8F0] sm:text-base"
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                          <span>REDO</span>
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playMechClick('eject')
-                          stopAllPlayback()
-                          onProceedToGuess()
-                        }}
-                        className="piano-key flex w-full cursor-pointer items-center justify-center gap-2.5 bg-[#22A055] px-5 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase sm:py-4 sm:text-xl"
-                      >
-                        <Rewind className="h-5 w-5 stroke-[2.75] sm:h-6 sm:w-6" />
-                        <span>REVERSE &amp; GUESS</span>
-                      </button>
+                  <button
+                    type="button"
+                    data-latched={isRecording}
+                    disabled={isProcessing}
+                    onPointerDown={(e) => handleRecPointerDown(e, 'mimic')}
+                    onPointerUp={handleRecPointerUp}
+                    onPointerCancel={handleRecPointerUp}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        if (isRecording) void finalizeRecording()
+                        else void beginRecording('mimic')
+                      }
+                    }}
+                    className={`piano-key flex w-full touch-none select-none cursor-pointer flex-col items-center justify-center gap-1 py-4 sm:py-5 ${
+                      isRecording
+                        ? 'bg-[#B91C1C] text-white'
+                        : 'bg-[#E03131] text-white hover:bg-[#EE3B3B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-wider uppercase sm:text-2xl">
+                      {isRecording ? (
+                        <>
+                          <Square className="h-6 w-6 fill-current" />
+                          <span>RELEASE / STOP</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-6 w-6 stroke-[2.5]" />
+                          <span>{isProcessing ? 'REVERSING...' : 'HOLD TO REC B'}</span>
+                        </>
+                      )}
                     </div>
-                  )}
+                    <span className="key-ridges mt-1 h-1.5 w-28 rounded-full opacity-70" />
+                  </button>
                 </>
               )}
 
-              {/* PHASE 4: REVERSE AGAIN, GUESS ALOUD & SCORE */}
+              {/* SCREEN 3: AUTO-PLAYS FINAL REVERSED, GUESS ALOUD & SCORE (auto-advances!) */}
               {phase === 'guess-verdict' && originalClip && mimicClip && (
                 <>
-                  <div className="machined-slate flex items-center gap-2.5 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
-                    <PlayerAvatar name={guesser.name} color={guesser.color} size="sm" />
-                    <h1 className="font-display text-base font-bold text-white sm:text-xl lg:text-2xl">
-                      {guesser.name}&apos;s Guess
-                    </h1>
+                  <div className="machined-slate flex items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <PlayerAvatar name={guesser.name} color={guesser.color} size="sm" />
+                      <h1 className="truncate font-display text-base font-bold text-white sm:text-xl lg:text-2xl">
+                        {guesser.name}&apos;s Guess
+                      </h1>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMechClick('stop')
+                        stopAllPlayback()
+                        onRedoMimic()
+                      }}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#475569] bg-[#1E293B] px-2.5 py-1.5 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#334155] sm:text-sm"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      REDO B
+                    </button>
                   </div>
 
                   <button
@@ -1185,7 +1326,7 @@ export function ActiveGameScreen({
                     ) : (
                       <>
                         <Rewind className="h-5 w-5 stroke-[2.75] sm:h-6 sm:w-6" />
-                        <span>PLAY FINAL REVERSED</span>
+                        <span>REPLAY FINAL</span>
                       </>
                     )}
                   </button>
@@ -1284,104 +1425,10 @@ export function ActiveGameScreen({
                   </div>
                 </>
               )}
-
-              {/* PHASE 5: ROUND SUMMARY */}
-              {phase === 'round-summary' && lastCompletedRound && (
-                <>
-                  <div className="jcard-paper space-y-2.5 rounded-xl p-3 sm:p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 font-mono text-xs font-bold text-white uppercase ${
-                            lastCompletedRound.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
-                          }`}
-                        >
-                          {lastCompletedRound.correct ? '+1 PT' : '0 PTS'}
-                        </span>
-                        <h1 className="truncate font-display text-lg font-bold text-[#162032] sm:text-xl">
-                          {lastCompletedRound.correct
-                            ? `${guesser.name} got it`
-                            : `${guesser.name} missed`}
-                        </h1>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          toggleBeforeAfter(
-                            lastCompletedRound.originalClip.buffer,
-                            lastCompletedRound.mimicClip.reversedBuffer,
-                          )
-                        }
-                        className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-[#1F4E8C] px-3 py-1.5 font-mono text-xs font-bold text-white sm:text-sm"
-                      >
-                        {playingSlot === 'before-after' ? (
-                          <Square className="h-3.5 w-3.5 fill-current" />
-                        ) : (
-                          <Play className="h-3.5 w-3.5 fill-current" />
-                        )}
-                        A → B
-                      </button>
-                    </div>
-
-                    <ul className="max-h-[145px] space-y-1.5 overflow-y-auto border-t border-[#1C2B4B]/25 pt-2 sm:max-h-[220px] lg:max-h-none">
-                      {sortedPlayers.map((p, idx) => (
-                        <li
-                          key={p.id}
-                          className="flex items-center justify-between rounded-lg bg-[#FFFDF8] px-3 py-1.5"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <span className="w-5 font-mono text-xs font-bold text-[#64748B]">
-                              #{idx + 1}
-                            </span>
-                            <PlayerAvatar name={p.name} color={p.color} size="xs" />
-                            <span className="font-hand text-2xl leading-none font-bold text-[#162442]">
-                              {p.name}
-                            </span>
-                          </div>
-                          <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums">
-                            {p.score} {p.score === 1 ? 'PT' : 'PTS'}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playMechClick('eject')
-                        stopAllPlayback()
-                        triggerWalkman('eject-swap')
-                        onNextRound()
-                      }}
-                      className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#22A055] px-4 py-3.5 font-display text-base font-bold tracking-wider text-white uppercase sm:py-4 sm:text-lg"
-                    >
-                      <Play className="h-5 w-5 fill-current" />
-                      <span>
-                        NEXT: {nextSpeaker.name} → {nextGuesser.name}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playMechClick('eject')
-                        stopAllPlayback()
-                        onEndGame()
-                      }}
-                      className="piano-key flex w-full cursor-pointer items-center justify-center gap-2 bg-[#F25C22] px-4 py-3 font-display text-base font-bold tracking-wider text-white uppercase sm:py-3.5 sm:text-lg"
-                    >
-                      <Disc3 className="h-5 w-5" />
-                      <span>END GAME • WRAPPED</span>
-                    </button>
-                  </div>
-                </>
-              )}
             </div>
 
             {/* Desktop-only persistent Standings J-Card */}
-            {phase !== 'round-summary' && !showScoreboard && (
+            {!showScoreboard && (
               <section
                 aria-label="Live standings"
                 className="jcard-paper hidden rounded-xl p-4 lg:block"

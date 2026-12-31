@@ -24,6 +24,12 @@ function getPairForTurn(players: Player[], turnIndex: number): {
   }
 }
 
+export interface VerdictFlash {
+  guesserName: string
+  correct: boolean
+  nonce: number
+}
+
 export function App() {
   const initialPreview = useMemo(() => (import.meta.env.DEV ? getDevPreviewState() : null), [])
   const [players, setPlayers] = useState<Player[]>(initialPreview?.players ?? [])
@@ -45,12 +51,15 @@ export function App() {
   const [reversedReplays, setReversedReplays] = useState(0)
   const [finalReplays, setFinalReplays] = useState(0)
 
+  // Nonces to drive automatic conveniences (auto-fill AI idea on new rounds, auto-play final clip after Side B)
+  const [autoFillNonce, setAutoFillNonce] = useState(0)
+  const [autoPlayFinalNonce, setAutoPlayFinalNonce] = useState(0)
+  const [verdictFlash, setVerdictFlash] = useState<VerdictFlash | null>(null)
+
   const currentPair = useMemo(() => {
     if (overridePair) return overridePair
     return getPairForTurn(players, turnIndex)
   }, [overridePair, players, turnIndex])
-
-  const nextPair = useMemo(() => getPairForTurn(players, turnIndex + 1), [players, turnIndex])
 
   const handleSelectCategory = (next: CategoryId) => {
     setCategory(next)
@@ -86,12 +95,26 @@ export function App() {
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
     setTurnIndex(0)
+    setVerdictFlash(null)
     resetCurrentRoundDraft()
     setPhase('record-original')
+    setAutoFillNonce((n) => n + 1)
+  }
+
+  const handleMimicRecorded = (clip: AudioClip) => {
+    setMimicClip(clip)
+    setPhase('guess-verdict')
+    setAutoPlayFinalNonce((n) => n + 1)
+  }
+
+  const handleRedoMimic = () => {
+    setMimicClip(null)
+    setPhase('record-mimic')
   }
 
   const handleMarkVerdict = (correct: boolean) => {
     if (!originalClip || !mimicClip) return
+    const guesser = players.find((p) => p.id === currentPair.guesserId)
     const record: RoundRecord = {
       id: crypto.randomUUID ? crypto.randomUUID() : `r-${Date.now()}`,
       roundNumber: rounds.length + 1,
@@ -112,13 +135,39 @@ export function App() {
         prev.map((p) => (p.id === currentPair.guesserId ? { ...p, score: p.score + 1 } : p)),
       )
     }
-    setPhase('round-summary')
-  }
 
-  const handleNextRound = () => {
+    // Celebrate & auto-advance straight into the next round (zero Round Summary gate!)
+    setVerdictFlash({
+      guesserName: guesser?.name ?? 'Player',
+      correct,
+      nonce: Date.now(),
+    })
     setTurnIndex((i) => i + 1)
     resetCurrentRoundDraft()
     setPhase('record-original')
+    setAutoFillNonce((n) => n + 1)
+  }
+
+  const handleUndoLastRound = () => {
+    if (rounds.length === 0) return
+    const last = rounds[rounds.length - 1]
+    setRounds((prev) => prev.slice(0, -1))
+    if (last.correct) {
+      setPlayers((prev) =>
+        prev.map((p) =>
+          p.id === last.guesserId ? { ...p, score: Math.max(0, p.score - 1) } : p,
+        ),
+      )
+    }
+    setTurnIndex((i) => Math.max(0, i - 1))
+    setOverridePair({ speakerId: last.speakerId, guesserId: last.guesserId })
+    setSecretWord(last.secretWord)
+    setOriginalClip(last.originalClip)
+    setMimicClip(last.mimicClip)
+    setReversedReplays(last.reversedReplays)
+    setFinalReplays(last.finalReplays)
+    setVerdictFlash(null)
+    setPhase('guess-verdict')
   }
 
   const handleUpdateRoundWord = (roundId: string, word: string) => {
@@ -129,62 +178,23 @@ export function App() {
     switch (phase) {
       case 'record-original':
         if (rounds.length === 0) {
+          resetCurrentRoundDraft()
           setPhase('lobby')
         } else {
-          const prevRound = rounds[rounds.length - 1]
-          setTurnIndex((i) => Math.max(0, i - 1))
-          setOverridePair({ speakerId: prevRound.speakerId, guesserId: prevRound.guesserId })
-          setSecretWord(prevRound.secretWord)
-          setOriginalClip(prevRound.originalClip)
-          setMimicClip(prevRound.mimicClip)
-          setReversedReplays(prevRound.reversedReplays)
-          setFinalReplays(prevRound.finalReplays)
-          setPhase('round-summary')
+          handleUndoLastRound()
         }
-        break
-      case 'handoff':
-        setPhase('record-original')
         break
       case 'record-mimic':
-        setPhase('handoff')
+        setMimicClip(null)
+        setPhase('record-original')
         break
       case 'guess-verdict':
+        setMimicClip(null)
         setPhase('record-mimic')
         break
-      case 'round-summary': {
-        // Undo last verdict cleanly so players can re-score or re-listen
-        const last = rounds[rounds.length - 1]
-        if (!last) {
-          setPhase('record-original')
-          return
-        }
-        setRounds((prev) => prev.slice(0, -1))
-        if (last.correct) {
-          setPlayers((prev) =>
-            prev.map((p) =>
-              p.id === last.guesserId ? { ...p, score: Math.max(0, p.score - 1) } : p,
-            ),
-          )
-        }
-        setOverridePair({ speakerId: last.speakerId, guesserId: last.guesserId })
-        setSecretWord(last.secretWord)
-        setOriginalClip(last.originalClip)
-        setMimicClip(last.mimicClip)
-        setReversedReplays(last.reversedReplays)
-        setFinalReplays(last.finalReplays)
-        setPhase('guess-verdict')
-        break
-      }
       case 'wrapped':
         if (rounds.length > 0) {
-          const last = rounds[rounds.length - 1]
-          setOverridePair({ speakerId: last.speakerId, guesserId: last.guesserId })
-          setSecretWord(last.secretWord)
-          setOriginalClip(last.originalClip)
-          setMimicClip(last.mimicClip)
-          setReversedReplays(last.reversedReplays)
-          setFinalReplays(last.finalReplays)
-          setPhase('round-summary')
+          setPhase('record-original')
         } else {
           setPhase('lobby')
         }
@@ -198,14 +208,17 @@ export function App() {
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
     setTurnIndex(0)
+    setVerdictFlash(null)
     resetCurrentRoundDraft()
     setPhase('record-original')
+    setAutoFillNonce((n) => n + 1)
   }
 
   const handleNewParty = () => {
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
     setTurnIndex(0)
+    setVerdictFlash(null)
     resetCurrentRoundDraft()
     setPhase('lobby')
   }
@@ -245,32 +258,32 @@ export function App() {
       players={players}
       rounds={rounds}
       phase={phase}
-      roundNumber={phase === 'round-summary' ? rounds.length : rounds.length + 1}
+      roundNumber={rounds.length + 1}
       speakerId={currentPair.speakerId}
       guesserId={currentPair.guesserId}
-      nextPair={nextPair}
       category={category}
       customTheme={customTheme}
       secretWord={secretWord}
       originalClip={originalClip}
       mimicClip={mimicClip}
       reversedReplays={reversedReplays}
-      lastCompletedRound={rounds[rounds.length - 1] ?? null}
+      autoFillNonce={autoFillNonce}
+      autoPlayFinalNonce={autoPlayFinalNonce}
+      verdictFlash={verdictFlash}
+      onDismissVerdictFlash={() => setVerdictFlash(null)}
+      onUndoLastRound={handleUndoLastRound}
       onSelectCategory={handleSelectCategory}
       onChangeCustomTheme={setCustomTheme}
       onChangePair={(sp, gu) => setOverridePair({ speakerId: sp, guesserId: gu })}
       onChangeSecretWord={setSecretWord}
       onOriginalRecorded={setOriginalClip}
       onClearOriginal={() => setOriginalClip(null)}
-      onProceedToHandoff={() => setPhase('handoff')}
-      onGuesserReady={() => setPhase('record-mimic')}
+      onPassToGuesser={() => setPhase('record-mimic')}
       onIncrementReversedReplay={() => setReversedReplays((c) => c + 1)}
-      onMimicRecorded={setMimicClip}
-      onClearMimic={() => setMimicClip(null)}
-      onProceedToGuess={() => setPhase('guess-verdict')}
+      onMimicRecorded={handleMimicRecorded}
+      onRedoMimic={handleRedoMimic}
       onIncrementFinalReplay={() => setFinalReplays((c) => c + 1)}
       onMarkVerdict={handleMarkVerdict}
-      onNextRound={handleNextRound}
       onGoBack={handleGoBack}
       onRestartGame={handlePlayAgainSamePlayers}
       onEndGame={() => setPhase('wrapped')}

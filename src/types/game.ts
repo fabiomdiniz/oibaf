@@ -34,10 +34,8 @@ export interface RoundRecord {
 export type GamePhase =
   | 'lobby'
   | 'record-original'
-  | 'handoff'
   | 'record-mimic'
   | 'guess-verdict'
-  | 'round-summary'
   | 'wrapped'
 
 export interface PlayerWrappedStats {

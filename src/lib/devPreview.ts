@@ -109,9 +109,10 @@ export function getDevPreviewState(): DevPreviewState | null {
         mimicClip: null,
       }
     case 'handoff':
+    case 'mimic':
       return {
         players,
-        phase: 'handoff',
+        phase: 'record-mimic',
         rounds: sampleRounds,
         secretWord: 'Hebe Camargo',
         originalClip: clipA,
