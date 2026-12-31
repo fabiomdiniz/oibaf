@@ -162,6 +162,8 @@ export function ActiveGameScreen({
   const recTargetRef = useRef<'original' | 'mimic'>('original')
   const pointerDownAtRef = useRef(0)
   const pointerStartedNewRecRef = useRef(false)
+  const stopOnPointerUpRef = useRef(false)
+  const phaseGuardUntilRef = useRef(0)
   const mountedRef = useRef(true)
 
   const lastAutoFillNonceRef = useRef(0)
@@ -191,6 +193,10 @@ export function ActiveGameScreen({
     recSessionRef.current = null
     isStartingRecRef.current = false
     stopWhileStartingRef.current = false
+    pointerStartedNewRecRef.current = false
+    stopOnPointerUpRef.current = false
+    // Guard against ghost clicks right after phase transitions (e.g. releasing REC B over MISSED / GOT IT)
+    phaseGuardUntilRef.current = performance.now() + 550
     stopAllPlayback()
     setIsRecording(false)
     setIsProcessing(false)
@@ -208,6 +214,13 @@ export function ActiveGameScreen({
       setRevealed(false)
     }
   }, [phase, roundNumber])
+
+  // Also guard briefly when Side A finishes recording so a stray tap never triggers PASS TO X
+  useEffect(() => {
+    if (originalClip) {
+      phaseGuardUntilRef.current = Math.max(phaseGuardUntilRef.current, performance.now() + 450)
+    }
+  }, [originalClip])
 
   // Auto-dismiss celebratory verdict banner after 2.4s (still gives quick window for 1-tap UNDO)
   useEffect(() => {
@@ -405,7 +418,9 @@ export function ActiveGameScreen({
   /**
    * Hybrid Walkie-Talkie Hold + Quick-Tap gesture:
    * - Hold (>= 320ms) & release -> records while held, stops on release (1 gesture!).
-   * - Quick tap (< 320ms) -> stays recording until tapped again.
+   * - Quick tap (< 320ms) -> stays recording until tapped & released again.
+   * Stopping ALWAYS happens on pointerup (never pointerdown) so the newly mounted next-screen
+   * buttons at the bottom of the viewport can never catch a ghost click from lifting your finger.
    */
   const handleRecPointerDown = (
     e: ReactPointerEvent<HTMLButtonElement>,
@@ -414,24 +429,36 @@ export function ActiveGameScreen({
     if (isProcessing) return
     e.preventDefault()
 
-    // If already recording (from a quick tap), tapping stops it immediately
-    if (isRecording && recSessionRef.current) {
-      pointerStartedNewRecRef.current = false
-      void finalizeRecording()
-      return
-    }
-
-    pointerDownAtRef.current = performance.now()
-    pointerStartedNewRecRef.current = true
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
     } catch {
       // ignore if capture unavailable
     }
+
+    // If already recording (from a quick tap), arm stop-on-release so finger is lifted before screen swaps!
+    if (isRecording && recSessionRef.current) {
+      pointerStartedNewRecRef.current = false
+      stopOnPointerUpRef.current = true
+      return
+    }
+
+    stopOnPointerUpRef.current = false
+    pointerDownAtRef.current = performance.now()
+    pointerStartedNewRecRef.current = true
     void beginRecording(target)
   }
 
-  const handleRecPointerUp = () => {
+  const handleRecPointerUp = (e?: ReactPointerEvent<HTMLButtonElement>) => {
+    e?.preventDefault()
+
+    if (stopOnPointerUpRef.current) {
+      stopOnPointerUpRef.current = false
+      if (recSessionRef.current) {
+        void finalizeRecording()
+      }
+      return
+    }
+
     if (!pointerStartedNewRecRef.current) return
     pointerStartedNewRecRef.current = false
 
@@ -1091,8 +1118,9 @@ export function ActiveGameScreen({
                       data-latched={isRecording}
                       disabled={isProcessing}
                       onPointerDown={(e) => handleRecPointerDown(e, 'original')}
-                      onPointerUp={handleRecPointerUp}
-                      onPointerCancel={handleRecPointerUp}
+                      onPointerUp={(e) => handleRecPointerUp(e)}
+                      onPointerCancel={(e) => handleRecPointerUp(e)}
+                      onClick={(e) => e.preventDefault()}
                       onContextMenu={(e) => e.preventDefault()}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
@@ -1170,6 +1198,7 @@ export function ActiveGameScreen({
                       <button
                         type="button"
                         onClick={() => {
+                          if (performance.now() < phaseGuardUntilRef.current) return
                           playMechClick('eject')
                           stopAllPlayback()
                           onPassToGuesser()
@@ -1250,8 +1279,9 @@ export function ActiveGameScreen({
                     data-latched={isRecording}
                     disabled={isProcessing}
                     onPointerDown={(e) => handleRecPointerDown(e, 'mimic')}
-                    onPointerUp={handleRecPointerUp}
-                    onPointerCancel={handleRecPointerUp}
+                    onPointerUp={(e) => handleRecPointerUp(e)}
+                    onPointerCancel={(e) => handleRecPointerUp(e)}
+                    onClick={(e) => e.preventDefault()}
                     onContextMenu={(e) => e.preventDefault()}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -1399,6 +1429,7 @@ export function ActiveGameScreen({
                     <button
                       type="button"
                       onClick={() => {
+                        if (performance.now() < phaseGuardUntilRef.current) return
                         playMechClick('stop')
                         stopAllPlayback()
                         triggerWalkman('miss')
@@ -1412,6 +1443,7 @@ export function ActiveGameScreen({
                     <button
                       type="button"
                       onClick={() => {
+                        if (performance.now() < phaseGuardUntilRef.current) return
                         playMechClick('press')
                         stopAllPlayback()
                         triggerWalkman('win')
