@@ -1,6 +1,38 @@
 import type { AudioClip } from '../types/game'
 
 let sharedAudioCtx: AudioContext | null = null
+let sharedAudioEl: HTMLAudioElement | null = null
+let audioElUnlocked = false
+let deviceChangeBound = false
+
+// Cache WAV Blob URLs per AudioBuffer so repeated replays are instant (0ms)
+const wavUrlCache = new WeakMap<AudioBuffer, string>()
+
+// Bluetooth A2DP speakers often sleep during silence and clip the first ~60ms of short clips
+const BT_LEAD_IN_SEC = 0.06
+const BT_TAIL_PAD_SEC = 0.08
+
+interface AudioSessionLike {
+  type: 'auto' | 'playback' | 'transient' | 'transient-solo' | 'ambient' | 'play-and-record'
+}
+
+/**
+ * Uses the Safari/WebKit Audio Session API when available so playback routes cleanly
+ * over Bluetooth A2DP speakers/AirPods and bypasses the iOS silent switch, while
+ * recording temporarily enables play-and-record and restores playback immediately after.
+ */
+export function setAudioSessionType(
+  type: 'playback' | 'play-and-record' | 'auto',
+): void {
+  try {
+    const nav = navigator as Navigator & { audioSession?: AudioSessionLike }
+    if (nav.audioSession && nav.audioSession.type !== type) {
+      nav.audioSession.type = type
+    }
+  } catch {
+    // Ignore on browsers without navigator.audioSession
+  }
+}
 
 export function getAudioContext(): AudioContext {
   if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
@@ -9,10 +41,95 @@ export function getAudioContext(): AudioContext {
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     sharedAudioCtx = new AudioCtx()
   }
-  if (sharedAudioCtx.state === 'suspended') {
-    void sharedAudioCtx.resume()
+  const state = sharedAudioCtx.state as string
+  if (state === 'suspended' || state === 'interrupted') {
+    void sharedAudioCtx.resume().catch(() => {
+      // ignore resume errors outside user gesture
+    })
   }
+  bindDeviceChangeRecovery()
   return sharedAudioCtx
+}
+
+function bindDeviceChangeRecovery() {
+  if (deviceChangeBound || typeof navigator === 'undefined') return
+  if (!navigator.mediaDevices?.addEventListener) return
+  deviceChangeBound = true
+  navigator.mediaDevices.addEventListener('devicechange', () => {
+    // Bluetooth connect/disconnect can suspend or interrupt an existing AudioContext
+    if (sharedAudioCtx && sharedAudioCtx.state !== 'closed') {
+      void sharedAudioCtx.resume().catch(() => {
+        // will resume on next user gesture
+      })
+    }
+    setAudioSessionType('playback')
+  })
+}
+
+function getSharedAudioElement(): HTMLAudioElement {
+  if (!sharedAudioEl) {
+    const el = document.createElement('audio')
+    el.preload = 'auto'
+    el.setAttribute('playsinline', '')
+    el.setAttribute('webkit-playsinline', '')
+    sharedAudioEl = el
+  }
+  return sharedAudioEl
+}
+
+function createSilentWavDataUri(): string {
+  // Minimal valid 44-byte header + 400 zero samples (8kHz mono 8-bit PCM)
+  const samples = 400
+  const buf = new ArrayBuffer(44 + samples)
+  const v = new DataView(buf)
+  const write = (o: number, s: string) => {
+    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i))
+  }
+  write(0, 'RIFF')
+  v.setUint32(4, 36 + samples, true)
+  write(8, 'WAVE')
+  write(12, 'fmt ')
+  v.setUint32(16, 16, true)
+  v.setUint16(20, 1, true)
+  v.setUint16(22, 1, true)
+  v.setUint32(24, 8000, true)
+  v.setUint32(28, 8000, true)
+  v.setUint16(32, 1, true)
+  v.setUint16(34, 8, true)
+  write(36, 'data')
+  v.setUint32(40, samples, true)
+  for (let i = 0; i < samples; i++) v.setUint8(44 + i, 128) // 8-bit unsigned silence = 128
+  const bytes = new Uint8Array(buf)
+  let bin = ''
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+  return `data:audio/wav;base64,${btoa(bin)}`
+}
+
+/**
+ * Call inside any user gesture to unlock HTMLAudioElement & Web Audio for Bluetooth playback.
+ */
+export function unlockAudioForBluetooth(): void {
+  setAudioSessionType('playback')
+  getAudioContext()
+  if (audioElUnlocked) return
+  try {
+    const el = getSharedAudioElement()
+    if (!el.src) {
+      el.src = createSilentWavDataUri()
+      const p = el.play()
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          el.pause()
+          el.currentTime = 0
+          audioElUnlocked = true
+        }).catch(() => {
+          // Will unlock on the next explicit Play tap
+        })
+      }
+    }
+  } catch {
+    // Ignore
+  }
 }
 
 export function pickSupportedMimeType(): string | undefined {
@@ -126,8 +243,10 @@ export async function startMicRecording(options: {
     throw new Error('This browser does not support microphone recording.')
   }
 
+  setAudioSessionType('play-and-record')
   const ctx = getAudioContext()
-  if (ctx.state === 'suspended') {
+  const ctxState = ctx.state as string
+  if (ctxState === 'suspended' || ctxState === 'interrupted') {
     await ctx.resume()
   }
 
@@ -172,6 +291,8 @@ export async function startMicRecording(options: {
       // ignore
     }
     stream.getTracks().forEach((t) => t.stop())
+    // Immediately switch Bluetooth back from HFP mic profile to high-quality A2DP playback!
+    setAudioSessionType('playback')
   }
 
   const tick = () => {
@@ -283,7 +404,23 @@ export function stopAllPlayback() {
   }
 }
 
-export function playAudioBuffer(
+/**
+ * Generates (and caches) a WAV Blob URL with subtle Bluetooth wake-up silence padding
+ * so HTMLAudioElement routes reliably through Bluetooth A2DP speakers & AirPods.
+ */
+function getCachedWavUrl(buffer: AudioBuffer): string {
+  const existing = wavUrlCache.get(buffer)
+  if (existing) return existing
+  const blob = audioBufferToWavBlob(buffer, {
+    leadInSec: BT_LEAD_IN_SEC,
+    tailPadSec: BT_TAIL_PAD_SEC,
+  })
+  const url = URL.createObjectURL(blob)
+  wavUrlCache.set(buffer, url)
+  return url
+}
+
+function playViaWebAudioFallback(
   buffer: AudioBuffer,
   options?: {
     playbackRate?: number
@@ -291,8 +428,6 @@ export function playAudioBuffer(
     onEnded?: () => void
   },
 ): PlaybackHandle {
-  stopAllPlayback()
-
   const ctx = getAudioContext()
   const rate = options?.playbackRate ?? 1
   const source = ctx.createBufferSource()
@@ -301,7 +436,7 @@ export function playAudioBuffer(
   source.connect(ctx.destination)
 
   const durationSec = buffer.duration / rate
-  const startedAt = ctx.currentTime
+  let startedAt = ctx.currentTime
   let rafId: number | null = null
   let ended = false
 
@@ -316,7 +451,7 @@ export function playAudioBuffer(
       source.onended = null
       source.stop()
     } catch {
-      // ignore if already stopped
+      // ignore
     }
     try {
       source.disconnect()
@@ -349,14 +484,138 @@ export function playAudioBuffer(
   }
   activePlayback = handle
 
-  source.start(0)
-  rafId = requestAnimationFrame(tick)
+  const startNow = () => {
+    if (ended) return
+    startedAt = ctx.currentTime
+    source.start(0)
+    rafId = requestAnimationFrame(tick)
+  }
+
+  const state = ctx.state as string
+  if (state === 'suspended' || state === 'interrupted') {
+    void ctx.resume().then(startNow).catch(() => finish(true))
+  } else {
+    startNow()
+  }
+
+  return handle
+}
+
+/**
+ * Plays an AudioBuffer through a reused HTMLAudioElement (WAV Blob URL) so sound
+ * reliably routes through Bluetooth A2DP speakers/headphones and ignores the iOS
+ * silent switch, with automatic fallback to Web Audio API if needed.
+ */
+export function playAudioBuffer(
+  buffer: AudioBuffer,
+  options?: {
+    playbackRate?: number
+    onProgress?: (progress: number) => void
+    onEnded?: () => void
+  },
+): PlaybackHandle {
+  stopAllPlayback()
+  setAudioSessionType('playback')
+
+  const rate = options?.playbackRate ?? 1
+  const audio = getSharedAudioElement()
+  const wavUrl = getCachedWavUrl(buffer)
+  const contentDuration = Math.max(0.01, buffer.duration)
+
+  let rafId: number | null = null
+  let ended = false
+  let fallbackHandle: PlaybackHandle | null = null
+
+  const finish = (notify: boolean) => {
+    if (ended) return
+    ended = true
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId)
+      rafId = null
+    }
+    audio.onended = null
+    audio.onerror = null
+    try {
+      audio.pause()
+      audio.currentTime = 0
+    } catch {
+      // ignore
+    }
+    if (fallbackHandle) {
+      const fb = fallbackHandle
+      fallbackHandle = null
+      fb.stop()
+      return
+    }
+    if (activePlayback === handle) {
+      activePlayback = null
+    }
+    if (notify) {
+      options?.onProgress?.(0)
+      options?.onEnded?.()
+    }
+  }
+
+  const tick = () => {
+    if (ended) return
+    const pos = Math.max(0, audio.currentTime - BT_LEAD_IN_SEC)
+    const p = Math.max(0, Math.min(1, pos / contentDuration))
+    options?.onProgress?.(p)
+    if (!audio.paused && !audio.ended) {
+      rafId = requestAnimationFrame(tick)
+    }
+  }
+
+  const handle: PlaybackHandle = {
+    stop: () => finish(true),
+  }
+  activePlayback = handle
+
+  audio.pause()
+  audio.src = wavUrl
+  audio.playbackRate = rate
+  const pitchEl = audio as HTMLAudioElement & {
+    preservesPitch?: boolean
+    webkitPreservesPitch?: boolean
+    mozPreservesPitch?: boolean
+  }
+  if ('preservesPitch' in pitchEl) pitchEl.preservesPitch = true
+  if ('webkitPreservesPitch' in pitchEl) pitchEl.webkitPreservesPitch = true
+  if ('mozPreservesPitch' in pitchEl) pitchEl.mozPreservesPitch = true
+
+  audio.onended = () => finish(true)
+  audio.onerror = () => {
+    if (ended) return
+    audio.onended = null
+    audio.onerror = null
+    fallbackHandle = playViaWebAudioFallback(buffer, options)
+  }
+
+  const playPromise = audio.play()
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        if (ended) return
+        audioElUnlocked = true
+        rafId = requestAnimationFrame(tick)
+      })
+      .catch(() => {
+        if (ended) return
+        audio.onended = null
+        audio.onerror = null
+        fallbackHandle = playViaWebAudioFallback(buffer, options)
+      })
+  } else {
+    rafId = requestAnimationFrame(tick)
+  }
+
   return handle
 }
 
 /**
  * Plays two buffers sequentially (e.g., Original -> pause -> Final Reversed Guess)
- * so groups can hear the hilarious before-and-after comparison in one tap.
+ * as a single continuous stitched WAV on HTMLAudioElement so Bluetooth A2DP never
+ * drops or clips between tracks and iOS Safari never blocks the second clip.
  */
 export function playBeforeAndAfter(
   first: AudioBuffer,
@@ -370,26 +629,52 @@ export function playBeforeAndAfter(
   },
 ): PlaybackHandle {
   stopAllPlayback()
-  const gapMs = options?.gapMs ?? 450
-  let cancelled = false
-  let timerId: number | null = null
-  let currentInner: PlaybackHandle | null = null
+  setAudioSessionType('playback')
+
+  const gapSec = (options?.gapMs ?? 450) / 1000
+  const stitchedBlob = stitchBeforeAfterWav(first, second, gapSec, {
+    leadInSec: BT_LEAD_IN_SEC,
+    tailPadSec: BT_TAIL_PAD_SEC,
+  })
+  const stitchedUrl = URL.createObjectURL(stitchedBlob)
+
+  const firstDur = Math.max(0.01, first.duration)
+  const secondDur = Math.max(0.01, second.duration)
+  const firstStart = BT_LEAD_IN_SEC
+  const firstEnd = firstStart + firstDur
+  const secondStart = firstEnd + gapSec
+
+  const audio = getSharedAudioElement()
+  let rafId: number | null = null
+  let ended = false
+  let lastStage: 'first' | 'gap' | 'second' | 'idle' = 'idle'
+
+  const setStage = (next: 'first' | 'gap' | 'second' | 'idle') => {
+    if (lastStage !== next) {
+      lastStage = next
+      options?.onStage?.(next)
+    }
+  }
 
   const cleanup = (notifyEnded: boolean) => {
-    if (cancelled) return
-    cancelled = true
-    if (timerId !== null) {
-      window.clearTimeout(timerId)
-      timerId = null
+    if (ended) return
+    ended = true
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId)
+      rafId = null
     }
-    if (currentInner) {
-      const inner = currentInner
-      currentInner = null
-      inner.stop()
+    audio.onended = null
+    audio.onerror = null
+    try {
+      audio.pause()
+      audio.currentTime = 0
+    } catch {
+      // ignore
     }
+    URL.revokeObjectURL(stitchedUrl)
     options?.onFirstProgress?.(0)
     options?.onSecondProgress?.(0)
-    options?.onStage?.('idle')
+    setStage('idle')
     if (activePlayback === outerHandle) {
       activePlayback = null
     }
@@ -398,51 +683,72 @@ export function playBeforeAndAfter(
     }
   }
 
+  const tick = () => {
+    if (ended) return
+    const t = audio.currentTime
+    if (t < firstEnd) {
+      setStage('first')
+      const p1 = Math.max(0, Math.min(1, (t - firstStart) / firstDur))
+      options?.onFirstProgress?.(p1)
+    } else if (t < secondStart) {
+      setStage('gap')
+      options?.onFirstProgress?.(0)
+    } else {
+      setStage('second')
+      const p2 = Math.max(0, Math.min(1, (t - secondStart) / secondDur))
+      options?.onSecondProgress?.(p2)
+    }
+    if (!audio.paused && !audio.ended) {
+      rafId = requestAnimationFrame(tick)
+    }
+  }
+
   const outerHandle: PlaybackHandle = {
     stop: () => cleanup(true),
   }
-
-  options?.onStage?.('first')
-  currentInner = playAudioBuffer(first, {
-    onProgress: (p) => {
-      if (!cancelled) options?.onFirstProgress?.(p)
-    },
-    onEnded: () => {
-      if (cancelled) return
-      options?.onFirstProgress?.(0)
-      options?.onStage?.('gap')
-      timerId = window.setTimeout(() => {
-        if (cancelled) return
-        options?.onStage?.('second')
-        currentInner = playAudioBuffer(second, {
-          onProgress: (p) => {
-            if (!cancelled) options?.onSecondProgress?.(p)
-          },
-          onEnded: () => {
-            if (cancelled) return
-            currentInner = null
-            cleanup(true)
-          },
-        })
-        activePlayback = outerHandle
-      }, gapMs)
-    },
-  })
-
   activePlayback = outerHandle
+
+  setStage('first')
+  audio.pause()
+  audio.src = stitchedUrl
+  audio.playbackRate = 1
+  audio.onended = () => cleanup(true)
+  audio.onerror = () => cleanup(true)
+
+  const playPromise = audio.play()
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        if (ended) return
+        audioElUnlocked = true
+        rafId = requestAnimationFrame(tick)
+      })
+      .catch(() => {
+        cleanup(true)
+      })
+  } else {
+    rafId = requestAnimationFrame(tick)
+  }
+
   return outerHandle
 }
 
 /**
- * Encodes an AudioBuffer into a standard 16-bit PCM WAV Blob for sharing/downloading.
+ * Encodes an AudioBuffer into a standard 16-bit PCM WAV Blob for Bluetooth playback or download.
  */
-export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
+export function audioBufferToWavBlob(
+  buffer: AudioBuffer,
+  padding?: { leadInSec?: number; tailPadSec?: number },
+): Blob {
   const numChannels = Math.min(2, buffer.numberOfChannels)
   const sampleRate = buffer.sampleRate
+  const leadSamples = Math.max(0, Math.floor(sampleRate * (padding?.leadInSec ?? 0)))
+  const tailSamples = Math.max(0, Math.floor(sampleRate * (padding?.tailPadSec ?? 0)))
   const length = buffer.length
+  const totalSamples = leadSamples + length + tailSamples
   const bytesPerSample = 2
   const blockAlign = numChannels * bytesPerSample
-  const dataSize = length * blockAlign
+  const dataSize = totalSamples * blockAlign
   const arrayBuffer = new ArrayBuffer(44 + dataSize)
   const view = new DataView(arrayBuffer)
 
@@ -471,7 +777,8 @@ export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
     channels.push(buffer.getChannelData(ch))
   }
 
-  let offset = 44
+  // Lead-in and tail bytes stay zero-initialized (silence)
+  let offset = 44 + leadSamples * blockAlign
   for (let i = 0; i < length; i++) {
     for (let ch = 0; ch < numChannels; ch++) {
       const sample = Math.max(-1, Math.min(1, channels[ch][i]))
@@ -484,12 +791,13 @@ export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
 }
 
 /**
- * Stitches two AudioBuffers with a brief silence gap into a single downloadable WAV clip.
+ * Stitches two AudioBuffers with a brief silence gap into a single WAV clip.
  */
 export function stitchBeforeAfterWav(
   original: AudioBuffer,
   finalReversed: AudioBuffer,
   gapSec = 0.55,
+  padding?: { leadInSec?: number; tailPadSec?: number },
 ): Blob {
   const ctx = getAudioContext()
   const sampleRate = original.sampleRate
@@ -501,11 +809,10 @@ export function stitchBeforeAfterWav(
   const origData = original.getChannelData(0)
   out.set(origData, 0)
 
-  // Resample if sample rates ever differ (rare, same AudioContext)
   const finalData = finalReversed.getChannelData(0)
   out.set(finalData, original.length + gapSamples)
 
-  return audioBufferToWavBlob(combined)
+  return audioBufferToWavBlob(combined, padding)
 }
 
 export function formatTime(seconds: number): string {

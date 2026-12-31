@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Play, Plus, Trash2, X } from 'lucide-react'
 import { PROMPT_CATEGORIES, type CategoryId } from '../lib/categories'
+import { unlockAudioForBluetooth } from '../lib/audioEngine'
 import { playMechClick } from '../lib/mechSfx'
 import type { Player } from '../types/game'
 import { PlayerAvatar } from './PlayerAvatar'
@@ -233,6 +234,7 @@ export function LobbyScreen({
             <button
               type="button"
               onClick={() => {
+                unlockAudioForBluetooth()
                 playMechClick('eject')
                 onStartGame()
               }}

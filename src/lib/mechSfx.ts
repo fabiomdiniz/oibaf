@@ -18,8 +18,12 @@ export function playMechClick(kind: 'press' | 'stop' | 'eject' | 'rec' = 'press'
   if (muted) return
   try {
     const ctx = getAudioContext()
-    if (ctx.state === 'suspended') {
-      void ctx.resume()
+    const state = ctx.state as string
+    if (state === 'suspended' || state === 'interrupted') {
+      void ctx.resume().catch(() => {
+        // ignore
+      })
+      return
     }
     const now = ctx.currentTime
 
