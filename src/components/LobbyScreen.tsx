@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Play, Plus, X } from 'lucide-react'
+import { Play, Plus, Trash2, X } from 'lucide-react'
 import { PROMPT_CATEGORIES, type CategoryId } from '../lib/categories'
 import { playMechClick } from '../lib/mechSfx'
 import type { Player } from '../types/game'
@@ -9,18 +9,24 @@ import { WalkmanDeck3D, type WalkmanActionEvent } from './WalkmanDeck3D'
 interface LobbyScreenProps {
   players: Player[]
   category: CategoryId
+  customTheme: string
   onSelectCategory: (category: CategoryId) => void
+  onChangeCustomTheme: (theme: string) => void
   onAddPlayer: (name: string) => void
   onRemovePlayer: (id: string) => void
+  onClearPlayers: () => void
   onStartGame: () => void
 }
 
 export function LobbyScreen({
   players,
   category,
+  customTheme,
   onSelectCategory,
+  onChangeCustomTheme,
   onAddPlayer,
   onRemovePlayer,
+  onClearPlayers,
   onStartGame,
 }: LobbyScreenProps) {
   const [nameInput, setNameInput] = useState('')
@@ -54,6 +60,8 @@ export function LobbyScreen({
 
   const canStart = players.length >= 2
   const activeCategory = PROMPT_CATEGORIES.find((c) => c.id === category) ?? PROMPT_CATEGORIES[0]
+  const activeCategorySubtitle =
+    category === 'custom' ? customTheme.trim() || 'Custom AI' : activeCategory.shortLabel
 
   return (
     <main className="mx-auto flex h-dvh w-full max-w-[1440px] flex-col p-1.5 sm:p-3 lg:p-4">
@@ -62,33 +70,6 @@ export function LobbyScreen({
         <span className="screw-head absolute top-2.5 right-2.5" aria-hidden="true" />
         <span className="screw-head absolute bottom-2.5 left-2.5" aria-hidden="true" />
         <span className="screw-head absolute right-2.5 bottom-2.5" aria-hidden="true" />
-
-        {/* Brushed Aluminum Faceplate */}
-        <header className="brushed-aluminum relative mb-2.5 flex shrink-0 items-center justify-between gap-2 rounded-xl px-3 py-2 sm:mb-3.5 sm:rounded-2xl sm:px-5 sm:py-2.5 lg:mb-4">
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-display text-2xl leading-none font-bold tracking-wider text-[#142540] sm:text-3xl lg:text-4xl">
-              OIBAF
-            </h1>
-            <span className="whitespace-nowrap rounded bg-[#1F4E8C] px-2 py-0.5 font-mono text-xs font-bold text-[#F5EFE0] sm:text-sm">
-              TPS-O1
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="flex flex-col items-end whitespace-nowrap font-mono text-[11px] leading-tight font-bold text-[#334155] sm:text-xs">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#22C55E] shadow-[0_0_6px_#22C55E]" />
-                BATT
-              </span>
-              <span>CrO2 • 90</span>
-            </div>
-            <img
-              src="/mascot.png"
-              alt="Oibaf mascot"
-              className="h-10 w-10 -rotate-6 object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.35)] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
-            />
-          </div>
-        </header>
 
         {/* Full-Height Responsive Stage: Flex-Column on Mobile (Zero Scroll), 2-Column Studio Deck on Desktop */}
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 lg:grid lg:grid-cols-12 lg:gap-5">
@@ -99,10 +80,10 @@ export function LobbyScreen({
               side="A"
               progress={0.3}
               sideATitle={players.length > 0 ? players.map((p) => p.name).join(' & ') : 'Oibaf K7'}
-              sideASubtitle={activeCategory.shortLabel}
+              sideASubtitle={activeCategorySubtitle}
               sideAAccent="#1F4E8C"
               sideBTitle="Oibaf • Side B"
-              sideBSubtitle={activeCategory.shortLabel}
+              sideBSubtitle={activeCategorySubtitle}
               sideBAccent="#F25C22"
               actionEvent={actionEvent}
               actionNonce={actionNonce}
@@ -118,13 +99,31 @@ export function LobbyScreen({
           <div className="flex shrink-0 flex-col justify-between gap-2.5 lg:col-span-5 lg:min-h-0 lg:gap-4">
             <section className="jcard-paper flex flex-col justify-between gap-2.5 rounded-xl p-3 sm:gap-3.5 sm:p-4 lg:flex-1 lg:p-5">
               <div className="space-y-2 sm:space-y-3">
-                <div className="flex items-center justify-between border-b-2 border-[#1C2B4B] pb-1">
+                <div className="flex items-center justify-between gap-2 border-b-2 border-[#1C2B4B] pb-1">
                   <h2 className="font-display text-sm font-bold tracking-wider text-[#1C2B4B] uppercase sm:text-base">
                     PLAYERS
                   </h2>
-                  <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums sm:text-sm">
-                    {players.length} / 12
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {players.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playMechClick('stop')
+                          onClearPlayers()
+                          triggerWalkman('eject-swap')
+                          setError(null)
+                        }}
+                        aria-label="Remove all players"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#FEE2E2] px-2 py-0.5 font-mono text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FECACA] sm:text-sm"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        CLEAR
+                      </button>
+                    )}
+                    <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums sm:text-sm">
+                      {players.length} / 12
+                    </span>
+                  </div>
                 </div>
 
                 <form onSubmit={handleSubmit} className="flex gap-2">
@@ -210,6 +209,24 @@ export function LobbyScreen({
                     </option>
                   ))}
                 </select>
+
+                {category === 'custom' && (
+                  <div className="mt-2">
+                    <label htmlFor="lobby-custom-theme" className="sr-only">
+                      Custom category theme
+                    </label>
+                    <input
+                      id="lobby-custom-theme"
+                      type="text"
+                      value={customTheme}
+                      onChange={(e) => onChangeCustomTheme(e.target.value)}
+                      placeholder="Enter theme (e.g. 90s cartoons, Anime)..."
+                      maxLength={80}
+                      autoComplete="off"
+                      className="w-full rounded-lg border-[1.5px] border-[#F25C22] bg-[#FFFDF8] px-3 py-2 text-base font-semibold text-[#162032] placeholder:text-[#6B7280] focus:outline-none sm:py-2.5"
+                    />
+                  </div>
+                )}
               </div>
             </section>
 

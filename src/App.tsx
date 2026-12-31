@@ -31,6 +31,7 @@ export function App() {
   const [rounds, setRounds] = useState<RoundRecord[]>(initialPreview?.rounds ?? [])
   const [turnIndex, setTurnIndex] = useState(0)
   const [category, setCategory] = useState<CategoryId>('br-celebrity')
+  const [customTheme, setCustomTheme] = useState('')
 
   const [overridePair, setOverridePair] = useState<{
     speakerId: string
@@ -53,7 +54,7 @@ export function App() {
 
   const handleSelectCategory = (next: CategoryId) => {
     setCategory(next)
-    prefetchCategory(next)
+    prefetchCategory(next, customTheme)
   }
 
   const resetCurrentRoundDraft = () => {
@@ -75,9 +76,13 @@ export function App() {
     setPlayers((prev) => prev.filter((p) => p.id !== id))
   }
 
+  const handleClearPlayers = () => {
+    setPlayers([])
+  }
+
   const handleStartGame = () => {
     if (players.length < 2) return
-    prefetchCategory(category)
+    prefetchCategory(category, customTheme)
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
     setTurnIndex(0)
@@ -210,9 +215,12 @@ export function App() {
       <LobbyScreen
         players={players}
         category={category}
+        customTheme={customTheme}
         onSelectCategory={handleSelectCategory}
+        onChangeCustomTheme={setCustomTheme}
         onAddPlayer={handleAddPlayer}
         onRemovePlayer={handleRemovePlayer}
+        onClearPlayers={handleClearPlayers}
         onStartGame={handleStartGame}
       />
     )
@@ -242,12 +250,14 @@ export function App() {
       guesserId={currentPair.guesserId}
       nextPair={nextPair}
       category={category}
+      customTheme={customTheme}
       secretWord={secretWord}
       originalClip={originalClip}
       mimicClip={mimicClip}
       reversedReplays={reversedReplays}
       lastCompletedRound={rounds[rounds.length - 1] ?? null}
       onSelectCategory={handleSelectCategory}
+      onChangeCustomTheme={setCustomTheme}
       onChangePair={(sp, gu) => setOverridePair({ speakerId: sp, guesserId: gu })}
       onChangeSecretWord={setSecretWord}
       onOriginalRecorded={setOriginalClip}
@@ -262,6 +272,7 @@ export function App() {
       onMarkVerdict={handleMarkVerdict}
       onNextRound={handleNextRound}
       onGoBack={handleGoBack}
+      onRestartGame={handlePlayAgainSamePlayers}
       onEndGame={() => setPhase('wrapped')}
       onBackToLobby={handleNewParty}
     />

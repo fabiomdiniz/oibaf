@@ -635,7 +635,6 @@ export function WrappedScreen({
               <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
               <span className="hidden sm:inline">BACK</span>
             </button>
-            <img src="/mascot.png" alt="" className="h-9 w-9 -rotate-6 object-contain sm:h-10 sm:w-10" />
             <div>
               <h1 className="font-display text-xl leading-none font-bold text-[#142540] sm:text-2xl">
                 OIBAF WRAPPED
@@ -734,7 +733,6 @@ export function WrappedScreen({
                   <Trophy className="h-4 w-4 text-[#F25C22]" />
                   STANDINGS
                 </h2>
-                <span className="font-mono text-xs font-bold text-[#475569]">CrO2</span>
               </div>
               <ul className="space-y-1.5">
                 {stats.map((s) => (

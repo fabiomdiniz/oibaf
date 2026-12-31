@@ -4,6 +4,7 @@ export type CategoryId =
   | 'br-celebrity'
   | 'pt-proverbs'
   | 'en-proverbs'
+  | 'custom'
 
 export interface PromptCategory {
   id: CategoryId
@@ -43,13 +44,19 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
     shortLabel: 'EN • Proverbs',
     lang: 'en',
   },
+  {
+    id: 'custom',
+    label: 'Custom Theme (AI)',
+    shortLabel: 'Custom AI',
+    lang: 'en',
+  },
 ]
 
 /**
  * Curated offline/fallback bank per category so Oibaf stays 100% playable
  * even offline or before GOOGLE_GENERATIVE_AI_API_KEY is configured.
  */
-export const FALLBACK_PROMPTS: Record<CategoryId, string[]> = {
+export const FALLBACK_PROMPTS: Record<Exclude<CategoryId, 'custom'>, string[]> = {
   'br-celebrity': [
     'Hebe Camargo',
     'Silvio Santos',
@@ -190,31 +197,42 @@ export const FALLBACK_PROMPTS: Record<CategoryId, string[]> = {
   ],
 }
 
-// In-memory prefetch queues and session deduplication per category
-const promptQueues = new Map<CategoryId, string[]>()
-const seenByCategory = new Map<CategoryId, Set<string>>()
-const inflightFetches = new Map<CategoryId, Promise<void>>()
+// In-memory prefetch queues and session deduplication per category (or custom theme)
+const promptQueues = new Map<string, string[]>()
+const seenByCategory = new Map<string, Set<string>>()
+const inflightFetches = new Map<string, Promise<void>>()
 
-function getSeenSet(category: CategoryId): Set<string> {
-  let set = seenByCategory.get(category)
+function getCacheKey(category: CategoryId, customTheme?: string): string {
+  if (category === 'custom') {
+    return `custom:${(customTheme ?? '').trim().toLowerCase()}`
+  }
+  return category
+}
+
+function getSeenSet(cacheKey: string): Set<string> {
+  let set = seenByCategory.get(cacheKey)
   if (!set) {
     set = new Set<string>()
-    seenByCategory.set(category, set)
+    seenByCategory.set(cacheKey, set)
   }
   return set
 }
 
-function getQueue(category: CategoryId): string[] {
-  let q = promptQueues.get(category)
+function getQueue(cacheKey: string): string[] {
+  let q = promptQueues.get(cacheKey)
   if (!q) {
     q = []
-    promptQueues.set(category, q)
+    promptQueues.set(cacheKey, q)
   }
   return q
 }
 
-function pickLocalFallback(category: CategoryId): string {
-  const seen = getSeenSet(category)
+function pickLocalFallback(category: CategoryId, customTheme?: string): string {
+  if (category === 'custom') {
+    return customTheme?.trim() || 'Custom Surprise'
+  }
+  const cacheKey = getCacheKey(category)
+  const seen = getSeenSet(cacheKey)
   const pool = FALLBACK_PROMPTS[category]
   const unseen = pool.filter((item) => !seen.has(item.toLowerCase()))
   const source = unseen.length > 0 ? unseen : pool
@@ -226,24 +244,33 @@ function pickLocalFallback(category: CategoryId): string {
   return choice
 }
 
-async function fetchBatchFromApi(category: CategoryId): Promise<void> {
-  const existing = inflightFetches.get(category)
+async function fetchBatchFromApi(category: CategoryId, customTheme?: string): Promise<void> {
+  const trimmedTheme = customTheme?.trim() ?? ''
+  if (category === 'custom' && trimmedTheme.length < 2) return
+
+  const cacheKey = getCacheKey(category, trimmedTheme)
+  const existing = inflightFetches.get(cacheKey)
   if (existing) return existing
 
   const promise = (async () => {
     try {
-      const seen = Array.from(getSeenSet(category)).slice(-40)
+      const seen = Array.from(getSeenSet(cacheKey)).slice(-40)
       const res = await fetch('/api/prompts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category, exclude: seen, count: 15 }),
+        body: JSON.stringify({
+          category,
+          ...(category === 'custom' ? { customTheme: trimmedTheme } : {}),
+          exclude: seen,
+          count: 15,
+        }),
       })
       if (!res.ok) return
       const payload = (await res.json()) as { items?: unknown; source?: string }
       if (!Array.isArray(payload.items)) return
 
-      const seenSet = getSeenSet(category)
-      const queue = getQueue(category)
+      const seenSet = getSeenSet(cacheKey)
+      const queue = getQueue(cacheKey)
       const queuedLower = new Set(queue.map((x) => x.toLowerCase()))
 
       for (const raw of payload.items) {
@@ -259,46 +286,50 @@ async function fetchBatchFromApi(category: CategoryId): Promise<void> {
     } catch {
       // Silently fall back to curated bank when offline or API unavailable
     } finally {
-      inflightFetches.delete(category)
+      inflightFetches.delete(cacheKey)
     }
   })()
 
-  inflightFetches.set(category, promise)
+  inflightFetches.set(cacheKey, promise)
   return promise
 }
 
 /**
  * Warms up the AI queue in the background when a user picks a category.
  */
-export function prefetchCategory(category: CategoryId): void {
-  const queue = getQueue(category)
+export function prefetchCategory(category: CategoryId, customTheme?: string): void {
+  if (category === 'custom' && (customTheme?.trim().length ?? 0) < 2) return
+  const cacheKey = getCacheKey(category, customTheme)
+  const queue = getQueue(cacheKey)
   if (queue.length < 4) {
-    void fetchBatchFromApi(category)
+    void fetchBatchFromApi(category, customTheme)
   }
 }
 
 /**
- * Returns the next prompt for the chosen category.
+ * Returns the next prompt for the chosen category (or custom theme).
  * Instant (0ms) when prefetched; otherwise awaits one fast AI batch and falls back cleanly.
  */
 export async function getNextCategoryPrompt(
   category: CategoryId,
+  customTheme?: string,
 ): Promise<{ prompt: string; fromAi: boolean }> {
-  const queue = getQueue(category)
-  const seen = getSeenSet(category)
+  const cacheKey = getCacheKey(category, customTheme)
+  const queue = getQueue(cacheKey)
+  const seen = getSeenSet(cacheKey)
 
   if (queue.length === 0) {
-    await fetchBatchFromApi(category)
+    await fetchBatchFromApi(category, customTheme)
   }
 
   if (queue.length > 0) {
     const next = queue.shift()!
     seen.add(next.toLowerCase())
     if (queue.length < 4) {
-      void fetchBatchFromApi(category)
+      void fetchBatchFromApi(category, customTheme)
     }
     return { prompt: next, fromAi: true }
   }
 
-  return { prompt: pickLocalFallback(category), fromAi: false }
+  return { prompt: pickLocalFallback(category, customTheme), fromAi: false }
 }

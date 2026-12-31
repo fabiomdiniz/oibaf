@@ -8,10 +8,12 @@ const CategorySchema = z.enum([
   'br-celebrity',
   'pt-proverbs',
   'en-proverbs',
+  'custom',
 ])
 
 const RequestSchema = z.object({
   category: CategorySchema,
+  customTheme: z.string().trim().max(80).optional(),
   exclude: z.array(z.string().max(80)).max(60).optional().default([]),
   count: z.number().int().min(3).max(20).optional().default(15),
 })
@@ -20,7 +22,10 @@ const OutputSchema = z.object({
   items: z.array(z.string()),
 })
 
-const CATEGORY_INSTRUCTIONS: Record<z.infer<typeof CategorySchema>, string> = {
+const CATEGORY_INSTRUCTIONS: Record<
+  Exclude<z.infer<typeof CategorySchema>, 'custom'>,
+  string
+> = {
   'pt-3-words':
     'Generate fun, vivid everyday Brazilian Portuguese (pt-BR) phrases with EXACTLY 3 words each (e.g. "Pão de queijo", "Chuva de verão", "Samba no pé"). Every item must have exactly 3 space-separated words, easy to say aloud in 2 seconds, no punctuation.',
   'en-3-words':
@@ -85,7 +90,13 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     return res.status(200).json({ items: [], source: 'unconfigured' })
   }
 
-  const { category, exclude, count } = parsed.data
+  const { category, customTheme, exclude, count } = parsed.data
+  const safeCustomTheme = customTheme?.replace(/[\r\n]+/g, ' ').trim() ?? ''
+
+  if (category === 'custom' && safeCustomTheme.length < 2) {
+    return res.status(400).json({ error: 'Custom theme is required' })
+  }
+
   const excludeLower = new Set(exclude.map((e) => e.toLowerCase().trim()))
 
   const exclusionLine =
@@ -93,13 +104,18 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       ? `\nDo NOT repeat or closely paraphrase any of these already-used items: ${exclude.join(', ')}.`
       : ''
 
+  const categoryDirective =
+    category === 'custom'
+      ? `The players chose this custom category theme: "${safeCustomTheme}". Generate widely recognizable, entertaining items strictly matching that theme (1 to 5 words each, easy to say aloud in 2 to 4 seconds, no numbering or trailing punctuation). Match the language of the custom theme itself (e.g., if written in Portuguese, reply in Brazilian Portuguese; if in English or another language, reply in that language).`
+      : CATEGORY_INSTRUCTIONS[category]
+
   try {
     const { output } = await generateText({
       model: google('gemini-3.5-flash-lite'),
       output: Output.object({ schema: OutputSchema }),
       temperature: 1.0,
       prompt: `You are generating voice-recording prompts for a reverse-audio party game called Oibaf.
-${CATEGORY_INSTRUCTIONS[category]}
+${categoryDirective}
 Return ${count} diverse, fun, distinct items that sound entertaining when played backwards.${exclusionLine}`,
     })
 

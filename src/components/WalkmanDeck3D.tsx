@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Rotate3d } from 'lucide-react'
+import { playMechClick } from '../lib/mechSfx'
 
 export type WalkmanTransport =
   | 'idle'
@@ -65,14 +66,9 @@ function drawFaceplateTexture(): THREE.CanvasTexture {
   ctx.textAlign = 'left'
   ctx.fillText('OIBAF', 38, 120)
 
-  ctx.fillStyle = '#1F4E8C'
-  ctx.font = '700 32px "JetBrains Mono", monospace'
-  ctx.fillText('TPS-O1', 38, 224)
-
   ctx.fillStyle = '#475569'
-  ctx.font = '700 24px "JetBrains Mono", monospace'
-  ctx.fillText('STEREO', 38, 266)
-  ctx.fillText('CrO2 / NORM', 38, 302)
+  ctx.font = '700 26px "JetBrains Mono", monospace'
+  ctx.fillText('STEREO', 38, 224)
 
   // Lower right technical calibration scale
   ctx.strokeStyle = 'rgba(20,37,64,0.35)'
@@ -160,11 +156,6 @@ function drawCassetteLabelTexture(
   ctx.font = 'bold 38px "Chakra Petch", sans-serif'
   ctx.textAlign = 'left'
   ctx.fillText('OIBAF • K7-90', padX + 30, padY + 52)
-
-  ctx.font = '700 24px "JetBrains Mono", monospace'
-  ctx.textAlign = 'right'
-  ctx.fillStyle = 'rgba(250, 247, 240, 0.94)'
-  ctx.fillText('HIGH BIAS • CrO2', padX + w - 30, padY + 50)
 
   // Handwritten label (large & legible on both mobile and desktop)
   ctx.fillStyle = '#162442'
@@ -271,6 +262,17 @@ export function WalkmanDeck3D({
   heightClass = 'h-[clamp(195px,29dvh,250px)] sm:h-64 lg:h-[400px]',
 }: WalkmanDeck3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const [funBadge, setFunBadge] = useState<string | null>(null)
+  const badgeTimerRef = useRef<number | null>(null)
+
+  const flashFunBadge = (label: string) => {
+    setFunBadge(label)
+    if (badgeTimerRef.current) window.clearTimeout(badgeTimerRef.current)
+    badgeTimerRef.current = window.setTimeout(() => {
+      setFunBadge(null)
+      badgeTimerRef.current = null
+    }, 1150)
+  }
 
   const stateRef = useRef({
     transport,
@@ -286,10 +288,21 @@ export function WalkmanDeck3D({
     hotlineT: -1,
     winT: -1,
     missT: -1,
-    // Pointer orbit
+    // Fun click-triggered interactive toy timers
+    funRecT: -1,
+    funPlayT: -1,
+    funRevT: -1,
+    funBoogieT: -1,
+    funPeekT: -1,
+    funMascotT: -1,
+    volNotch: 1, // 0..3 manual clickable volume slider notch
+    volFlashT: -1,
+    chassisTapIdx: 0,
+    // Pointer orbit & tap detection
     dragging: false,
     dragStartX: 0,
     dragStartY: 0,
+    downTime: 0,
     orbitX: 0,
     orbitY: 0,
     hoverX: 0,
@@ -451,33 +464,113 @@ export function WalkmanDeck3D({
       metalness: 0.58,
     })
 
+    const tagHit = (obj: THREE.Object3D, hitPart: string) => {
+      obj.userData.hitPart = hitPart
+      obj.traverse((child) => {
+        child.userData.hitPart = hitPart
+      })
+    }
+
     // Main Walkman back chassis (wide horizontal cassette-bay layout so whole Walkman fills mobile cleanly!)
     // Dimensions: width 5.9, height 3.45, depth 1.05
     const bodyBack = new THREE.Mesh(new THREE.BoxGeometry(5.85, 3.4, 0.72), cobaltMat)
     bodyBack.position.set(0, 0, -0.22)
+    tagHit(bodyBack, 'chassis')
     walkmanRoot.add(bodyBack)
 
     // Outer silver trim bezel frame
     const topRail = new THREE.Mesh(new THREE.BoxGeometry(5.92, 0.14, 0.92), chromeMat)
     topRail.position.set(0, 1.71, -0.1)
+    tagHit(topRail, 'chassis')
     walkmanRoot.add(topRail)
 
     const bottomRail = new THREE.Mesh(new THREE.BoxGeometry(5.92, 0.14, 0.92), chromeMat)
     bottomRail.position.set(0, -1.71, -0.1)
+    tagHit(bottomRail, 'chassis')
     walkmanRoot.add(bottomRail)
 
     const leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.45, 0.92), cobaltMat)
     leftRail.position.set(-2.9, 0, -0.1)
+    tagHit(leftRail, 'chassis')
     walkmanRoot.add(leftRail)
 
-    // Right-hand Brushed Silver Aluminum Faceplate strip (signature TPS-L2 two-tone split!)
+    // Right-hand Brushed Silver Aluminum Faceplate strip (signature two-tone split!)
     const rightFace = new THREE.Mesh(new THREE.BoxGeometry(1.56, 3.32, 0.42), brushedFaceMat)
     rightFace.position.set(2.14, 0, 0.22)
+    tagHit(rightFace, 'chassis')
     walkmanRoot.add(rightFace)
+
+    // Die-cut vinyl mascot sticker stuck onto the brushed aluminum faceplate!
+    const stickerCanvas = document.createElement('canvas')
+    stickerCanvas.width = 512
+    stickerCanvas.height = 512
+    const stickerTex = new THREE.CanvasTexture(stickerCanvas)
+    stickerTex.colorSpace = THREE.SRGBColorSpace
+    stickerTex.anisotropy = 4
+
+    const mascotStickerMat = new THREE.MeshStandardMaterial({
+      map: stickerTex,
+      transparent: true,
+      alphaTest: 0.05,
+      roughness: 0.26,
+      metalness: 0.06,
+      opacity: 0,
+    })
+    const mascotSticker = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 1.36), mascotStickerMat)
+    mascotSticker.position.set(2.14, -0.68, 0.442)
+    mascotSticker.rotation.z = -0.13
+    tagHit(mascotSticker, 'mascot')
+    walkmanRoot.add(mascotSticker)
+
+    let stickerDisposed = false
+    const mascotImg = new Image()
+    mascotImg.crossOrigin = 'anonymous'
+    mascotImg.onload = () => {
+      if (stickerDisposed) return
+      const sctx = stickerCanvas.getContext('2d')
+      if (!sctx) return
+      sctx.clearRect(0, 0, 512, 512)
+      const pad = 42
+      const drawW = 512 - pad * 2
+      const drawH = 512 - pad * 2
+
+      // Create crisp die-cut white vinyl sticker outline by stamping a white silhouette around the cutout
+      const maskCanvas = document.createElement('canvas')
+      maskCanvas.width = 512
+      maskCanvas.height = 512
+      const mctx = maskCanvas.getContext('2d')
+      if (mctx) {
+        mctx.drawImage(mascotImg, pad, pad, drawW, drawH)
+        mctx.globalCompositeOperation = 'source-in'
+        mctx.fillStyle = '#FAF7F0'
+        mctx.fillRect(0, 0, 512, 512)
+
+        // Subtle sticker drop shadow
+        sctx.save()
+        sctx.shadowColor = 'rgba(10, 16, 28, 0.45)'
+        sctx.shadowBlur = 14
+        sctx.shadowOffsetX = 4
+        sctx.shadowOffsetY = 6
+        const borderR = 13
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2
+          sctx.drawImage(maskCanvas, Math.cos(ang) * borderR, Math.sin(ang) * borderR)
+        }
+        sctx.restore()
+      }
+
+      // Draw crisp mascot art on top of white vinyl border
+      sctx.drawImage(mascotImg, pad, pad, drawW, drawH)
+      stickerTex.needsUpdate = true
+      mascotStickerMat.opacity = 1
+      mascotStickerMat.needsUpdate = true
+    }
+    mascotImg.src = '/mascot.png'
 
     // Recessed dark cassette compartment well on the left/center
     const bayBack = new THREE.Mesh(new THREE.BoxGeometry(4.12, 2.94, 0.16), darkMetalMat)
     bayBack.position.set(-0.74, -0.02, 0.1)
+    tagHit(bayBack, 'cassette')
     walkmanRoot.add(bayBack)
 
     // Metallic spindle drive shafts inside the empty bay (visible when cassette ejects!)
@@ -493,21 +586,24 @@ export function WalkmanDeck3D({
     // Side metallic Volume Sliders (right edge)
     const sliderTrack = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.35, 0.18), darkMetalMat)
     sliderTrack.position.set(2.96, -0.15, 0.12)
+    tagHit(sliderTrack, 'volume')
     walkmanRoot.add(sliderTrack)
 
     const volKnob = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.3), chromeMat)
     volKnob.position.set(3.01, -0.15, 0.15)
+    tagHit(volKnob, 'volume')
     walkmanRoot.add(volKnob)
 
     // Glowing 3D Status LEDs on the aluminum faceplate
-    const ledBattMat = new THREE.MeshStandardMaterial({
+    const ledPowerMat = new THREE.MeshStandardMaterial({
       color: 0x22c55e,
       emissive: 0x22c55e,
       emissiveIntensity: 1.4,
     })
-    const ledBatt = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), ledBattMat)
-    ledBatt.position.set(2.58, 0.48, 0.44)
-    walkmanRoot.add(ledBatt)
+    const ledPower = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), ledPowerMat)
+    ledPower.position.set(2.58, 0.48, 0.44)
+    tagHit(ledPower, 'party')
+    walkmanRoot.add(ledPower)
 
     const ledActiveMat = new THREE.MeshStandardMaterial({
       color: 0x451a1a,
@@ -516,21 +612,24 @@ export function WalkmanDeck3D({
     })
     const ledActive = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), ledActiveMat)
     ledActive.position.set(1.74, 0.48, 0.44)
+    tagHit(ledActive, 'party')
     walkmanRoot.add(ledActive)
 
     // Dual headphone jack rings on top-right
     const jackGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.12, 20)
     const jack1 = new THREE.Mesh(jackGeo, chromeMat)
     jack1.position.set(2.05, 1.82, 0.05)
+    tagHit(jack1, 'party')
     walkmanRoot.add(jack1)
     const jack2 = new THREE.Mesh(jackGeo, chromeMat)
     jack2.position.set(2.52, 1.82, 0.05)
+    tagHit(jack2, 'party')
     walkmanRoot.add(jack2)
 
     // =========================================================
     // 5 PHYSICAL TOP-EDGE 3D TRANSPORT BUTTONS (DEPRESS LIVE!)
     // =========================================================
-    const makeTopBtn = (x: number, w: number, color: number) => {
+    const makeTopBtn = (x: number, w: number, color: number, hitPart: string) => {
       const mat = new THREE.MeshStandardMaterial({
         color,
         roughness: 0.3,
@@ -538,15 +637,16 @@ export function WalkmanDeck3D({
       })
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, 0.54), mat)
       mesh.position.set(x, 1.94, 0.04)
+      tagHit(mesh, hitPart)
       walkmanRoot.add(mesh)
       return mesh
     }
 
-    const btnHotline = makeTopBtn(-2.38, 0.62, 0xf25c22) // Iconic Orange HOT LINE
-    const btnRec = makeTopBtn(-1.62, 0.68, 0xe03131) // Crimson REC
-    const btnPlay = makeTopBtn(-0.82, 0.74, 0xd9e1eb) // Silver PLAY
-    const btnRev = makeTopBtn(0.02, 0.72, 0x2b62ab) // Cobalt REV
-    const btnEject = makeTopBtn(0.84, 0.66, 0x2a3345) // Dark EJECT / FLIP
+    const btnHotline = makeTopBtn(-2.38, 0.62, 0xf25c22, 'hotline') // Iconic Orange HOT LINE
+    const btnRec = makeTopBtn(-1.62, 0.68, 0xe03131, 'rec') // Crimson REC
+    const btnPlay = makeTopBtn(-0.82, 0.74, 0xd9e1eb, 'play') // Silver PLAY
+    const btnRev = makeTopBtn(0.02, 0.72, 0x2b62ab, 'rev') // Cobalt REV
+    const btnEject = makeTopBtn(0.84, 0.66, 0x2a3345, 'eject') // Dark EJECT / FLIP
 
     // =========================================================
     // 3D K7 CASSETTE INSIDE THE BAY (EJECTS & FLIPS MID-AIR!)
@@ -688,15 +788,109 @@ export function WalkmanDeck3D({
     glassPane.position.set(0, 1.51, 0.03)
     doorPivot.add(glassPane)
 
+    tagHit(cassette, 'cassette')
+    tagHit(doorPivot, 'cassette')
+
     // Initial cassette orientation
     cassette.rotation.y = stateRef.current.side === 'A' ? 0 : Math.PI
 
-    // Pointer drag & hover interaction for orbiting the whole Walkman in 3D
+    // Raycaster for fun click interactions on every physical part of the Walkman!
+    const raycaster = new THREE.Raycaster()
+    const ndcPointer = new THREE.Vector2()
+
+    const raycastWalkmanPart = (clientX: number, clientY: number): string | null => {
+      const rect = host.getBoundingClientRect()
+      if (rect.width < 1 || rect.height < 1) return null
+      ndcPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1
+      ndcPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(ndcPointer, camera)
+      const hits = raycaster.intersectObjects(walkmanRoot.children, true)
+      for (const hit of hits) {
+        const part = hit.object.userData?.hitPart as string | undefined
+        if (part) return part
+      }
+      return null
+    }
+
+    const triggerPartFunAction = (part: string) => {
+      const st = stateRef.current
+      if (part === 'hotline') {
+        playMechClick('press')
+        st.hotlineT = 0
+        flashFunBadge('HOT LINE!')
+      } else if (part === 'rec') {
+        playMechClick('rec')
+        st.funRecT = 0
+        flashFunBadge('REC PULSE!')
+      } else if (part === 'play') {
+        playMechClick('press')
+        st.funPlayT = 0
+        flashFunBadge('GROOVE!')
+      } else if (part === 'rev') {
+        playMechClick('press')
+        st.funRevT = 0
+        flashFunBadge('TURBO REW!')
+      } else if (part === 'eject') {
+        playMechClick('eject')
+        st.swapAnimT = 0
+        flashFunBadge('EJECT!')
+      } else if (part === 'cassette') {
+        playMechClick('eject')
+        if (st.flipAnimT < 0) {
+          st.flipStartY = st.side === 'A' ? 0 : Math.PI
+          st.flipEndY = st.flipStartY + Math.PI * 2
+          st.flipAnimT = 0
+          flashFunBadge('K7 FLIP!')
+        } else {
+          st.funRevT = 0
+          flashFunBadge('TURBO SPIN!')
+        }
+      } else if (part === 'volume') {
+        playMechClick('press')
+        st.volNotch = (st.volNotch + 1) % 4
+        st.volFlashT = 0
+        const labels = ['VOL 2', 'VOL 5', 'VOL 8', 'VOL 11!']
+        flashFunBadge(labels[st.volNotch])
+      } else if (part === 'party') {
+        playMechClick('press')
+        st.funBoogieT = 0
+        flashFunBadge('BOOGIE!')
+      } else if (part === 'mascot') {
+        playMechClick('press')
+        st.funMascotT = 0
+        st.winT = 0
+        flashFunBadge('OIBAF!!')
+      } else {
+        // Playful cycling surprises when tapping the body/faceplate
+        const trick = st.chassisTapIdx % 4
+        st.chassisTapIdx += 1
+        if (trick === 0) {
+          playMechClick('eject')
+          st.winT = 0
+          flashFunBadge('360° SPIN!')
+        } else if (trick === 1) {
+          playMechClick('press')
+          st.funBoogieT = 0
+          flashFunBadge('BOOGIE!')
+        } else if (trick === 2) {
+          playMechClick('eject')
+          st.funPeekT = 0
+          flashFunBadge('PEEK!')
+        } else {
+          playMechClick('stop')
+          st.missT = 0
+          flashFunBadge('WIGGLE!')
+        }
+      }
+    }
+
+    // Pointer drag (orbit) + quick tap (fun interactive Walkman toys!)
     const onPointerDown = (e: PointerEvent) => {
       if (!interactive) return
       stateRef.current.dragging = true
       stateRef.current.dragStartX = e.clientX
       stateRef.current.dragStartY = e.clientY
+      stateRef.current.downTime = performance.now()
       host.setPointerCapture?.(e.pointerId)
     }
 
@@ -713,17 +907,35 @@ export function WalkmanDeck3D({
         const dy = (e.clientY - stateRef.current.dragStartY) / Math.max(120, rect.height)
         stateRef.current.orbitX = Math.max(-0.95, Math.min(0.95, dx * 2.1))
         stateRef.current.orbitY = Math.max(-0.55, Math.min(0.55, dy * 1.4))
+      } else {
+        const hovered = raycastWalkmanPart(e.clientX, e.clientY)
+        host.style.cursor = hovered ? 'pointer' : 'grab'
       }
     }
 
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
+      const wasDragging = stateRef.current.dragging
       stateRef.current.dragging = false
+      if (!interactive || !wasDragging) return
+
+      const dist = Math.hypot(
+        e.clientX - stateRef.current.dragStartX,
+        e.clientY - stateRef.current.dragStartY,
+      )
+      const elapsed = performance.now() - stateRef.current.downTime
+      if (dist < 10 && elapsed < 450) {
+        const hitPart = raycastWalkmanPart(e.clientX, e.clientY)
+        if (hitPart) {
+          triggerPartFunAction(hitPart)
+        }
+      }
     }
 
     const onPointerLeave = () => {
       stateRef.current.dragging = false
       stateRef.current.hoverX = 0
       stateRef.current.hoverY = 0
+      host.style.cursor = 'grab'
     }
 
     host.addEventListener('pointerdown', onPointerDown)
@@ -765,35 +977,30 @@ export function WalkmanDeck3D({
         st.orbitY = lerp(st.orbitY, 0, dt * 4.5)
       }
 
-      // 1. TOP-EDGE 3D BUTTON POSITIONS (Physically depress into Walkman!)
+      // 1. TOP-EDGE 3D BUTTON POSITIONS (Physically depress on transport OR fun clicks!)
       const restY = 1.94
-      const pressedY = 1.76
+      const pressedY = 1.74
       const hotlinePressed = st.hotlineT >= 0 && st.hotlineT < 0.28
+      const recPressed = st.transport === 'recording' || (st.funRecT >= 0 && st.funRecT < 0.45)
+      const playPressed =
+        st.transport === 'playing-forward' || (st.funPlayT >= 0 && st.funPlayT < 0.65)
+      const revPressed =
+        st.transport === 'playing-reverse' || (st.funRevT >= 0 && st.funRevT < 0.7)
       const ejectPressed =
         (st.flipAnimT >= 0 && st.flipAnimT < 0.3) ||
         (st.swapAnimT >= 0 && st.swapAnimT < 0.3) ||
+        (st.funPeekT >= 0 && st.funPeekT < 0.25) ||
         st.transport === 'ejecting'
 
       btnHotline.position.y = lerp(btnHotline.position.y, hotlinePressed ? pressedY : restY, dt * 18)
-      btnRec.position.y = lerp(
-        btnRec.position.y,
-        st.transport === 'recording' ? pressedY : restY,
-        dt * 16,
-      )
-      btnPlay.position.y = lerp(
-        btnPlay.position.y,
-        st.transport === 'playing-forward' ? pressedY : restY,
-        dt * 16,
-      )
-      btnRev.position.y = lerp(
-        btnRev.position.y,
-        st.transport === 'playing-reverse' ? pressedY : restY,
-        dt * 16,
-      )
+      btnRec.position.y = lerp(btnRec.position.y, recPressed ? pressedY : restY, dt * 16)
+      btnPlay.position.y = lerp(btnPlay.position.y, playPressed ? pressedY : restY, dt * 16)
+      btnRev.position.y = lerp(btnRev.position.y, revPressed ? pressedY : restY, dt * 16)
       btnEject.position.y = lerp(btnEject.position.y, ejectPressed ? pressedY : restY, dt * 16)
 
-      // Volume knob subtly responds to live audio VU!
-      const targetVolY = -0.35 + st.vuLevel * 0.65
+      // Volume knob responds to BOTH manual notch clicks & live audio VU!
+      const notchOffset = -0.48 + (st.volNotch / 3) * 0.76
+      const targetVolY = Math.min(0.42, notchOffset + st.vuLevel * 0.35)
       volKnob.position.y = lerp(volKnob.position.y, targetVolY, dt * 14)
 
       // 2. REEL SPIN + TAPE TRANSFER
@@ -803,6 +1010,11 @@ export function WalkmanDeck3D({
       } else if (st.transport === 'playing-reverse') {
         angularVel = 6.8 // fast dramatic rewind spin!
       }
+      if (st.funRevT >= 0) angularVel = 18.0
+      else if (st.funRecT >= 0) angularVel = -10.0
+      else if (st.funPlayT >= 0) angularVel = -5.5
+      else if (st.funBoogieT >= 0) angularVel = Math.sin(st.funBoogieT * 10) * 8.0
+
       leftReel.rotation.z += angularVel * dt
       rightReel.rotation.z += angularVel * dt
 
@@ -884,6 +1096,18 @@ export function WalkmanDeck3D({
             k7PosZ = 0.34 + drop * 0.9
           }
         }
+      } else if (st.funPeekT >= 0) {
+        st.funPeekT += dt
+        const TOTAL = 0.85
+        if (st.funPeekT >= TOTAL) {
+          st.funPeekT = -1
+        } else {
+          const pP = Math.sin((st.funPeekT / TOTAL) * Math.PI)
+          doorAngle = pP * 0.88
+          k7PosZ = 0.34 + pP * 0.68
+          k7PosY = -0.02 + pP * 0.24
+          k7RotX = pP * -0.14
+        }
       }
 
       doorPivot.rotation.x = lerp(doorPivot.rotation.x, doorAngle, dt * 18)
@@ -937,8 +1161,106 @@ export function WalkmanDeck3D({
         }
       }
 
+      if (st.funRecT >= 0) {
+        st.funRecT += dt
+        if (st.funRecT >= 0.65) {
+          st.funRecT = -1
+        } else {
+          const pR = Math.sin((st.funRecT / 0.65) * Math.PI)
+          extraPosY += pR * 0.16
+          extraRotX -= pR * 0.12
+          glowColor = 0xe03131
+          glowStrength = Math.max(glowStrength, pR * 3.4)
+        }
+      }
+
+      if (st.funPlayT >= 0) {
+        st.funPlayT += dt
+        if (st.funPlayT >= 0.85) {
+          st.funPlayT = -1
+        } else {
+          const pPl = st.funPlayT / 0.85
+          extraRotX += Math.sin(pPl * Math.PI * 4) * 0.08
+          extraPosY += Math.abs(Math.sin(pPl * Math.PI * 2)) * 0.14
+          glowColor = 0x22c55e
+          glowStrength = Math.max(glowStrength, 2.4 * (1 - pPl))
+        }
+      }
+
+      if (st.funRevT >= 0) {
+        st.funRevT += dt
+        if (st.funRevT >= 0.85) {
+          st.funRevT = -1
+        } else {
+          const pRv = Math.sin((st.funRevT / 0.85) * Math.PI)
+          extraRotZ += pRv * 0.14
+          extraRotY -= pRv * 0.22
+          glowColor = 0xf25c22
+          glowStrength = Math.max(glowStrength, pRv * 3.2)
+        }
+      }
+
+      if (st.volFlashT >= 0) {
+        st.volFlashT += dt
+        if (st.volFlashT >= 0.45) {
+          st.volFlashT = -1
+        } else {
+          const pV = Math.sin((st.volFlashT / 0.45) * Math.PI)
+          extraRotZ -= pV * 0.09
+          extraPosY += pV * 0.12
+          glowColor = st.volNotch === 3 ? 0xf25c22 : 0x38bdf8
+          glowStrength = Math.max(glowStrength, pV * 2.8)
+        }
+      }
+
+      if (st.funBoogieT >= 0) {
+        st.funBoogieT += dt
+        const TOTAL = 2.0
+        if (st.funBoogieT >= TOTAL) {
+          st.funBoogieT = -1
+          ledPowerMat.color.setHex(0x22c55e)
+          ledPowerMat.emissive.setHex(0x22c55e)
+          ledPowerMat.emissiveIntensity = 1.4
+        } else {
+          const decay = 1 - st.funBoogieT / TOTAL
+          extraRotZ += Math.sin(st.funBoogieT * 14) * 0.14 * decay
+          extraRotY += Math.cos(st.funBoogieT * 7) * 0.24 * decay
+          extraPosY += Math.abs(Math.sin(st.funBoogieT * 14)) * 0.22 * decay
+          const discoPalette = [0xf25c22, 0x22c55e, 0x38bdf8, 0xe879f9, 0xfacc15]
+          const cIdx = Math.floor(st.funBoogieT * 10) % discoPalette.length
+          const discoHex = discoPalette[cIdx]
+          glowColor = discoHex
+          glowStrength = 3.2 * decay
+          ledPowerMat.color.setHex(discoHex)
+          ledPowerMat.emissive.setHex(discoHex)
+          ledPowerMat.emissiveIntensity = 2.6
+        }
+      }
+
+      if (st.funMascotT >= 0) {
+        st.funMascotT += dt
+        const TOTAL = 0.85
+        if (st.funMascotT >= TOTAL) {
+          st.funMascotT = -1
+          mascotSticker.position.z = 0.442
+          mascotSticker.scale.set(1, 1, 1)
+          mascotSticker.rotation.z = -0.13
+        } else {
+          const pM = Math.sin((st.funMascotT / TOTAL) * Math.PI)
+          mascotSticker.position.z = 0.442 + pM * 0.22
+          const sc = 1 + pM * 0.22
+          mascotSticker.scale.set(sc, sc, 1)
+          mascotSticker.rotation.z = -0.13 + Math.sin(st.funMascotT * 26) * 0.22 * pM
+        }
+      }
+
       // Live transport LED & torque tilt
-      if (st.transport === 'recording') {
+      if (st.funBoogieT >= 0) {
+        const discoHex = glowColor || 0xf25c22
+        ledActiveMat.color.setHex(discoHex)
+        ledActiveMat.emissive.setHex(discoHex)
+        ledActiveMat.emissiveIntensity = 2.4
+      } else if (st.transport === 'recording' || st.funRecT >= 0) {
         glowColor = 0xe03131
         glowStrength = Math.max(glowStrength, 1.8 + st.vuLevel * 2.6)
         extraPosY += st.vuLevel * 0.05
@@ -946,14 +1268,14 @@ export function WalkmanDeck3D({
         ledActiveMat.color.setHex(0xff3b30)
         ledActiveMat.emissive.setHex(0xff2a20)
         ledActiveMat.emissiveIntensity = 1.8 + st.vuLevel * 2.0
-      } else if (st.transport === 'playing-reverse') {
+      } else if (st.transport === 'playing-reverse' || st.funRevT >= 0) {
         glowColor = 0xf25c22
         glowStrength = Math.max(glowStrength, 2.2)
         extraRotZ += 0.055 // subtle rewind torque lean!
         ledActiveMat.color.setHex(0xf25c22)
         ledActiveMat.emissive.setHex(0xf25c22)
         ledActiveMat.emissiveIntensity = 2.0
-      } else if (st.transport === 'playing-forward') {
+      } else if (st.transport === 'playing-forward' || st.funPlayT >= 0) {
         glowColor = 0x22c55e
         glowStrength = Math.max(glowStrength, 1.3)
         ledActiveMat.color.setHex(0x22c55e)
@@ -999,6 +1321,9 @@ export function WalkmanDeck3D({
       host.removeEventListener('pointerleave', onPointerLeave)
       brushedFaceMat.map?.dispose()
       brushedFaceMat.dispose()
+      stickerDisposed = true
+      stickerTex.dispose()
+      mascotStickerMat.dispose()
       labelMatA.map?.dispose()
       labelMatA.dispose()
       labelMatB.map?.dispose()
@@ -1062,6 +1387,16 @@ export function WalkmanDeck3D({
           <Rotate3d className="h-3.5 w-3.5 text-[#F25C22] sm:h-4 sm:w-4" />
           FLIP
         </button>
+      )}
+
+      {/* Fun transient reaction badge when clicking parts of the 3D Walkman */}
+      {funBadge && (
+        <div
+          aria-live="polite"
+          className="animate-deck-in pointer-events-none absolute bottom-2.5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-[#F25C22]/70 bg-[#0B0F18]/90 px-3 py-1 font-mono text-xs font-bold tracking-wider text-[#FDBA74] uppercase shadow-lg sm:text-sm"
+        >
+          {funBadge}
+        </div>
       )}
 
       <div ref={containerRef} className="relative z-10 h-full w-full cursor-grab active:cursor-grabbing" />

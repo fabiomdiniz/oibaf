@@ -54,12 +54,14 @@ interface ActiveGameScreenProps {
   guesserId: string
   nextPair: { speakerId: string; guesserId: string }
   category: CategoryId
+  customTheme: string
   secretWord: string
   originalClip: AudioClip | null
   mimicClip: AudioClip | null
   reversedReplays: number
   lastCompletedRound: RoundRecord | null
   onSelectCategory: (category: CategoryId) => void
+  onChangeCustomTheme: (theme: string) => void
   onChangePair: (speakerId: string, guesserId: string) => void
   onChangeSecretWord: (word: string) => void
   onOriginalRecorded: (clip: AudioClip) => void
@@ -74,6 +76,7 @@ interface ActiveGameScreenProps {
   onMarkVerdict: (correct: boolean) => void
   onNextRound: () => void
   onGoBack: () => void
+  onRestartGame: () => void
   onEndGame: () => void
   onBackToLobby: () => void
 }
@@ -97,12 +100,14 @@ export function ActiveGameScreen({
   guesserId,
   nextPair,
   category,
+  customTheme,
   secretWord,
   originalClip,
   mimicClip,
   reversedReplays,
   lastCompletedRound,
   onSelectCategory,
+  onChangeCustomTheme,
   onChangePair,
   onChangeSecretWord,
   onOriginalRecorded,
@@ -117,6 +122,7 @@ export function ActiveGameScreen({
   onMarkVerdict,
   onNextRound,
   onGoBack,
+  onRestartGame,
   onEndGame,
   onBackToLobby,
 }: ActiveGameScreenProps) {
@@ -131,6 +137,7 @@ export function ActiveGameScreen({
   const [showScoreboard, setShowScoreboard] = useState(false)
   const [showPairPicker, setShowPairPicker] = useState(false)
   const [confirmEnd, setConfirmEnd] = useState(false)
+  const [confirmRestart, setConfirmRestart] = useState(false)
   const [sfxMuted, setSfxMutedState] = useState(() => isMechSfxMuted())
   const [loadingIdea, setLoadingIdea] = useState(false)
   const [ideaSource, setIdeaSource] = useState<'ai' | 'local' | null>(null)
@@ -182,6 +189,7 @@ export function ActiveGameScreen({
     setBeforeAfterStage('idle')
     setShowPairPicker(false)
     setConfirmEnd(false)
+    setConfirmRestart(false)
     setIdeaSource(null)
     if (phase !== 'guess-verdict') {
       setRevealed(false)
@@ -190,11 +198,12 @@ export function ActiveGameScreen({
 
   const handleGenerateIdea = async () => {
     if (loadingIdea) return
+    if (category === 'custom' && customTheme.trim().length < 2) return
     playMechClick('press')
     triggerWalkman('hotline')
     setLoadingIdea(true)
     try {
-      const { prompt, fromAi } = await getNextCategoryPrompt(category)
+      const { prompt, fromAi } = await getNextCategoryPrompt(category, customTheme)
       if (mountedRef.current) {
         onChangeSecretWord(prompt)
         setIdeaSource(fromAi ? 'ai' : 'local')
@@ -466,28 +475,20 @@ export function ActiveGameScreen({
         <span className="screw-head absolute bottom-2.5 left-2.5" aria-hidden="true" />
         <span className="screw-head absolute right-2.5 bottom-2.5" aria-hidden="true" />
 
-        {/* Brushed Aluminum Top Bar */}
-        <header className="brushed-aluminum mb-2 flex shrink-0 items-center justify-between gap-1.5 rounded-xl px-2.5 py-1.5 sm:mb-3 sm:rounded-2xl sm:px-4 sm:py-2 lg:mb-4">
+        {/* Compact Utility Controls Strip (no bulky header) */}
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-1.5 sm:mb-2.5 lg:mb-3">
           <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleBackClick}
               aria-label={`Back to ${backLabel}`}
               title={`Back to ${backLabel}`}
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#142540]/35 bg-[#EEF2F7] font-mono text-xs font-bold text-[#142540] hover:bg-white sm:h-9 sm:w-auto sm:px-2.5 sm:text-sm"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-[#0F172A]/75 px-2.5 font-mono text-xs font-bold text-[#F1F5F9] hover:bg-[#1E293B] sm:h-9 sm:px-3 sm:text-sm"
             >
               <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
               <span className="hidden sm:inline">{backLabel}</span>
             </button>
-            <img
-              src="/mascot.png"
-              alt="Oibaf"
-              className="h-7 w-7 shrink-0 -rotate-6 object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)] sm:h-9 sm:w-9"
-            />
-            <span className="hidden font-display text-lg leading-none font-bold text-[#142540] min-[420px]:inline sm:text-2xl">
-              OIBAF
-            </span>
-            <span className="whitespace-nowrap rounded bg-[#142540] px-2 py-0.5 font-mono text-xs font-bold text-[#F5EFE0] tabular-nums sm:text-sm">
+            <span className="whitespace-nowrap rounded-lg border border-white/15 bg-[#0F172A]/85 px-2.5 py-1 font-mono text-xs font-bold text-[#F5EFE0] tabular-nums sm:text-sm">
               R{roundNumber}
             </span>
           </div>
@@ -501,7 +502,7 @@ export function ActiveGameScreen({
                 setMechSfxMuted(next)
               }}
               aria-label={sfxMuted ? 'Unmute button clicks' : 'Mute button clicks'}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#142540]/30 bg-[#EEF2F7] text-[#142540] hover:bg-white sm:h-9 sm:w-9"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-[#0F172A]/75 text-[#E2E8F0] hover:bg-[#1E293B] sm:h-9 sm:w-9"
             >
               {sfxMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
@@ -510,9 +511,27 @@ export function ActiveGameScreen({
               type="button"
               onClick={() => {
                 playMechClick('press')
+                setShowScoreboard(false)
+                setConfirmEnd(false)
+                setConfirmRestart((v) => !v)
+              }}
+              aria-label="Restart whole game"
+              title="Restart whole game"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-[#0F172A]/75 px-2.5 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#1E293B] sm:h-9 sm:px-3 sm:text-sm"
+            >
+              <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden min-[440px]:inline">RESTART</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playMechClick('press')
+                setConfirmRestart(false)
+                setConfirmEnd(false)
                 setShowScoreboard((v) => !v)
               }}
-              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#142540]/35 bg-[#EEF2F7] px-2.5 font-mono text-xs font-bold text-[#142540] hover:bg-white sm:h-9 sm:px-3 sm:text-sm"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-[#0F172A]/75 px-2.5 font-mono text-xs font-bold text-[#F1F5F9] hover:bg-[#1E293B] sm:h-9 sm:px-3 sm:text-sm"
             >
               <Trophy className="h-3.5 w-3.5 text-[#F25C22] sm:h-4 sm:w-4" />
               <span>PTS</span>
@@ -525,24 +544,72 @@ export function ActiveGameScreen({
 
             <button
               type="button"
-              onClick={handleEndButton}
+              onClick={() => {
+                setConfirmRestart(false)
+                setShowScoreboard(false)
+                handleEndButton()
+              }}
               className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 font-mono text-xs font-bold sm:h-9 sm:px-3 sm:text-sm ${
                 rounds.length > 0
                   ? 'bg-[#E03131] text-white hover:bg-[#F03E3E]'
-                  : 'bg-[#142540] text-[#F5EFE0]'
+                  : 'border border-white/20 bg-[#0F172A]/90 text-[#F5EFE0] hover:bg-[#1E293B]'
               }`}
             >
               <Disc3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>{rounds.length > 0 ? 'END' : 'LOBBY'}</span>
             </button>
           </div>
-        </header>
+        </div>
+
+        {/* Restart Whole Game Confirmation Overlay */}
+        {confirmRestart && (
+          <div
+            role="dialog"
+            aria-label="Restart game confirmation"
+            className="machined-slate animate-deck-in absolute inset-x-2.5 top-[48px] z-30 rounded-xl border border-[#F25C22]/70 p-4 shadow-2xl sm:inset-x-4 sm:top-[60px] lg:left-auto lg:right-5 lg:w-[440px]"
+          >
+            <p className="font-display text-lg font-bold text-white">Restart whole game?</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playMechClick('eject')
+                  stopAllPlayback()
+                  setConfirmRestart(false)
+                  onRestartGame()
+                }}
+                className="piano-key cursor-pointer bg-[#F25C22] px-3 py-2.5 font-display text-sm font-bold text-white uppercase sm:text-base"
+              >
+                Same Players
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playMechClick('eject')
+                  stopAllPlayback()
+                  setConfirmRestart(false)
+                  onBackToLobby()
+                }}
+                className="piano-key brushed-aluminum cursor-pointer px-3 py-2.5 font-display text-sm font-bold text-[#142540] uppercase sm:text-base"
+              >
+                New Crew
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfirmRestart(false)}
+              className="mt-2 w-full cursor-pointer rounded-lg bg-[#334155] py-2 font-mono text-xs font-bold text-[#E2E8F0] hover:bg-[#475569]"
+            >
+              CANCEL
+            </button>
+          </div>
+        )}
 
         {/* Scoreboard Overlay Drawer (floats over deck so it never causes scroll) */}
         {showScoreboard && (
           <section
             aria-label="Scoreboard"
-            className="jcard-paper animate-deck-in absolute inset-x-2.5 top-[58px] z-30 max-h-[60dvh] overflow-y-auto rounded-xl p-3.5 shadow-2xl sm:inset-x-4 sm:top-[72px] lg:left-auto lg:right-5 lg:w-[420px]"
+            className="jcard-paper animate-deck-in absolute inset-x-2.5 top-[48px] z-30 max-h-[60dvh] overflow-y-auto rounded-xl p-3.5 shadow-2xl sm:inset-x-4 sm:top-[58px] lg:left-auto lg:right-5 lg:w-[420px]"
           >
             <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B] pb-1">
               <span className="font-display text-sm font-bold text-[#1C2B4B] uppercase">
@@ -586,7 +653,7 @@ export function ActiveGameScreen({
           <div
             role="dialog"
             aria-label="End game confirmation"
-            className="machined-slate animate-deck-in absolute inset-x-2.5 top-[58px] z-30 rounded-xl border border-[#F25C22]/70 p-4 shadow-2xl sm:inset-x-4 sm:top-[72px] lg:left-auto lg:right-5 lg:w-[420px]"
+            className="machined-slate animate-deck-in absolute inset-x-2.5 top-[48px] z-30 rounded-xl border border-[#F25C22]/70 p-4 shadow-2xl sm:inset-x-4 sm:top-[58px] lg:left-auto lg:right-5 lg:w-[420px]"
           >
             <p className="font-display text-lg font-bold text-white">
               End game ({rounds.length} {rounds.length === 1 ? 'round' : 'rounds'})?
@@ -750,14 +817,16 @@ export function ActiveGameScreen({
                       </select>
                       <button
                         type="button"
-                        disabled={loadingIdea}
+                        disabled={loadingIdea || (category === 'custom' && customTheme.trim().length < 2)}
                         onClick={handleGenerateIdea}
                         title={
-                          ideaSource === 'ai'
-                            ? 'Live Gemini suggestion'
-                            : ideaSource === 'local'
-                              ? 'Offline fallback suggestion'
-                              : 'Generate suggestion'
+                          category === 'custom' && customTheme.trim().length < 2
+                            ? 'Enter a custom theme first'
+                            : ideaSource === 'ai'
+                              ? 'Live Gemini suggestion'
+                              : ideaSource === 'local'
+                                ? 'Offline fallback suggestion'
+                                : 'Generate suggestion'
                         }
                         className="piano-key inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-[#F25C22] px-2.5 py-2.5 font-mono text-sm font-bold text-white uppercase sm:px-4 sm:text-base"
                       >
@@ -790,6 +859,27 @@ export function ActiveGameScreen({
                         </span>
                       </button>
                     </div>
+
+                    {category === 'custom' && (
+                      <div>
+                        <label htmlFor="turn-custom-theme" className="sr-only">
+                          Custom category theme
+                        </label>
+                        <input
+                          id="turn-custom-theme"
+                          type="text"
+                          value={customTheme}
+                          onChange={(e) => {
+                            onChangeCustomTheme(e.target.value)
+                            if (ideaSource) setIdeaSource(null)
+                          }}
+                          placeholder="Custom theme (e.g. 90s cartoons, Anime)..."
+                          maxLength={80}
+                          autoComplete="off"
+                          className="w-full rounded-xl border border-[#F25C22]/80 bg-[#0F141F] px-3 py-2 text-base font-semibold text-[#FDBA74] placeholder:text-[#94A3B8] focus:border-[#F25C22] focus:outline-none sm:py-2.5"
+                        />
+                      </div>
+                    )}
 
                     <label htmlFor="secret-word-input" className="sr-only">
                       Word or phrase (optional)
