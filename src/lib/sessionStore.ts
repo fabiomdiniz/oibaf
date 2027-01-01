@@ -28,7 +28,9 @@ interface SerializedRound {
   originalClip: SerializedClip
   mimicClip: SerializedClip
   reversedReplays: number
+  mimicRedos?: number
   finalReplays: number
+  oneShotBonus?: boolean
   correct: boolean
   completedAt: number
 }
@@ -47,6 +49,7 @@ export interface PersistedGameState {
   originalClip: AudioClip | null
   mimicClip: AudioClip | null
   reversedReplays: number
+  mimicRedos: number
   finalReplays: number
 }
 
@@ -64,6 +67,7 @@ interface SerializedGameState {
   originalClip: SerializedClip | null
   mimicClip: SerializedClip | null
   reversedReplays: number
+  mimicRedos?: number
   finalReplays: number
 }
 
@@ -166,7 +170,9 @@ export async function saveCurrentGame(
         originalClip: serializeClip(r.originalClip),
         mimicClip: serializeClip(r.mimicClip),
         reversedReplays: r.reversedReplays,
+        mimicRedos: r.mimicRedos,
         finalReplays: r.finalReplays,
+        oneShotBonus: r.oneShotBonus,
         correct: r.correct,
         completedAt: r.completedAt,
       })),
@@ -178,6 +184,7 @@ export async function saveCurrentGame(
       originalClip: state.originalClip ? serializeClip(state.originalClip) : null,
       mimicClip: state.mimicClip ? serializeClip(state.mimicClip) : null,
       reversedReplays: state.reversedReplays,
+      mimicRedos: state.mimicRedos,
       finalReplays: state.finalReplays,
     }
 
@@ -228,7 +235,9 @@ export async function loadCurrentGame(): Promise<PersistedGameState | null> {
       originalClip: deserializeClip(r.originalClip),
       mimicClip: deserializeClip(r.mimicClip),
       reversedReplays: r.reversedReplays,
+      mimicRedos: typeof r.mimicRedos === 'number' ? r.mimicRedos : 0,
       finalReplays: r.finalReplays,
+      oneShotBonus: Boolean(r.oneShotBonus),
       correct: r.correct,
       completedAt: r.completedAt,
     }))
@@ -262,6 +271,7 @@ export async function loadCurrentGame(): Promise<PersistedGameState | null> {
       originalClip: restoredOrig,
       mimicClip: restoredMimic,
       reversedReplays: typeof raw.reversedReplays === 'number' ? raw.reversedReplays : 0,
+      mimicRedos: typeof raw.mimicRedos === 'number' ? raw.mimicRedos : 0,
       finalReplays: typeof raw.finalReplays === 'number' ? raw.finalReplays : 0,
     }
   } catch {

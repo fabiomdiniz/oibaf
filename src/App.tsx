@@ -29,6 +29,7 @@ export interface VerdictFlash {
   guesserName: string
   speakerName: string
   correct: boolean
+  oneShotBonus: boolean
   nonce: number
 }
 
@@ -51,6 +52,7 @@ export function App() {
   )
   const [mimicClip, setMimicClip] = useState<AudioClip | null>(initialPreview?.mimicClip ?? null)
   const [reversedReplays, setReversedReplays] = useState(0)
+  const [mimicRedos, setMimicRedos] = useState(0)
   const [finalReplays, setFinalReplays] = useState(0)
 
   // Nonces to drive automatic conveniences (auto-fill AI idea on new rounds, auto-play final clip after Side B)
@@ -78,6 +80,7 @@ export function App() {
           setOriginalClip(saved.originalClip)
           setMimicClip(saved.mimicClip)
           setReversedReplays(saved.reversedReplays)
+          setMimicRedos(saved.mimicRedos)
           setFinalReplays(saved.finalReplays)
           prefetchCategory(saved.category, saved.customTheme)
         }
@@ -103,6 +106,7 @@ export function App() {
     originalClip,
     mimicClip,
     reversedReplays,
+    mimicRedos,
     finalReplays,
   })
   latestStateRef.current = {
@@ -117,6 +121,7 @@ export function App() {
     originalClip,
     mimicClip,
     reversedReplays,
+    mimicRedos,
     finalReplays,
   }
 
@@ -150,6 +155,7 @@ export function App() {
     originalClip,
     mimicClip,
     reversedReplays,
+    mimicRedos,
     finalReplays,
   ])
 
@@ -194,6 +200,7 @@ export function App() {
     setOriginalClip(null)
     setMimicClip(null)
     setReversedReplays(0)
+    setMimicRedos(0)
     setFinalReplays(0)
   }
 
@@ -230,6 +237,7 @@ export function App() {
   }
 
   const handleRedoMimic = () => {
+    setMimicRedos((c) => c + 1)
     setMimicClip(null)
     setPhase('record-mimic')
   }
@@ -238,6 +246,9 @@ export function App() {
     if (!originalClip || !mimicClip) return
     const speaker = players.find((p) => p.id === currentPair.speakerId)
     const guesser = players.find((p) => p.id === currentPair.guesserId)
+    const oneShotBonus = correct && reversedReplays <= 1 && mimicRedos === 0
+    const guesserDelta = oneShotBonus ? 2 : 1
+
     const record: RoundRecord = {
       id: crypto.randomUUID ? crypto.randomUUID() : `r-${Date.now()}`,
       roundNumber: rounds.length + 1,
@@ -247,7 +258,9 @@ export function App() {
       originalClip,
       mimicClip,
       reversedReplays,
+      mimicRedos,
       finalReplays,
+      oneShotBonus,
       correct,
       completedAt: Date.now(),
     }
@@ -257,7 +270,7 @@ export function App() {
       setPlayers((prev) =>
         prev.map((p) => {
           if (p.id === currentPair.guesserId) {
-            return { ...p, score: Math.round((p.score + 1) * 10) / 10 }
+            return { ...p, score: Math.round((p.score + guesserDelta) * 10) / 10 }
           }
           if (p.id === currentPair.speakerId) {
             return { ...p, score: Math.round((p.score + 0.5) * 10) / 10 }
@@ -272,6 +285,7 @@ export function App() {
       guesserName: guesser?.name ?? 'Player',
       speakerName: speaker?.name ?? 'Player',
       correct,
+      oneShotBonus,
       nonce: Date.now(),
     })
     setTurnIndex((i) => i + 1)
@@ -285,10 +299,11 @@ export function App() {
     const last = rounds[rounds.length - 1]
     setRounds((prev) => prev.slice(0, -1))
     if (last.correct) {
+      const guesserDelta = last.oneShotBonus ? 2 : 1
       setPlayers((prev) =>
         prev.map((p) => {
           if (p.id === last.guesserId) {
-            return { ...p, score: Math.max(0, Math.round((p.score - 1) * 10) / 10) }
+            return { ...p, score: Math.max(0, Math.round((p.score - guesserDelta) * 10) / 10) }
           }
           if (p.id === last.speakerId) {
             return { ...p, score: Math.max(0, Math.round((p.score - 0.5) * 10) / 10) }
@@ -303,6 +318,7 @@ export function App() {
     setOriginalClip(last.originalClip)
     setMimicClip(last.mimicClip)
     setReversedReplays(last.reversedReplays)
+    setMimicRedos(last.mimicRedos ?? 0)
     setFinalReplays(last.finalReplays)
     setVerdictFlash(null)
     setPhase('guess-verdict')
@@ -327,6 +343,7 @@ export function App() {
         setPhase('record-original')
         break
       case 'guess-verdict':
+        setMimicRedos((c) => c + 1)
         setMimicClip(null)
         setPhase('record-mimic')
         break
@@ -409,6 +426,7 @@ export function App() {
       originalClip={originalClip}
       mimicClip={mimicClip}
       reversedReplays={reversedReplays}
+      mimicRedos={mimicRedos}
       autoFillNonce={autoFillNonce}
       autoPlayFinalNonce={autoPlayFinalNonce}
       verdictFlash={verdictFlash}

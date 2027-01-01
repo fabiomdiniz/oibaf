@@ -61,6 +61,7 @@ interface ActiveGameScreenProps {
   originalClip: AudioClip | null
   mimicClip: AudioClip | null
   reversedReplays: number
+  mimicRedos: number
   autoFillNonce: number
   autoPlayFinalNonce: number
   verdictFlash: VerdictFlash | null
@@ -108,6 +109,7 @@ export function ActiveGameScreen({
   originalClip,
   mimicClip,
   reversedReplays,
+  mimicRedos,
   autoFillNonce,
   autoPlayFinalNonce,
   verdictFlash,
@@ -177,6 +179,7 @@ export function ActiveGameScreen({
   const speaker = players.find((p) => p.id === speakerId) ?? players[0]
   const guesser = players.find((p) => p.id === guesserId) ?? players[1]
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score)
+  const isOneShotEligible = reversedReplays <= 1 && mimicRedos === 0
 
   useEffect(() => {
     mountedRef.current = true
@@ -741,11 +744,17 @@ export function ActiveGameScreen({
                   verdictFlash.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
                 }`}
               >
-                {verdictFlash.correct ? '+1 / +0.5' : '0 PTS'}
+                {verdictFlash.correct
+                  ? verdictFlash.oneShotBonus
+                    ? '+2 / +0.5'
+                    : '+1 / +0.5'
+                  : '0 PTS'}
               </span>
               <span className="truncate font-display text-sm font-bold sm:text-base">
                 {verdictFlash.correct
-                  ? `${verdictFlash.guesserName} +1 • ${verdictFlash.speakerName} +0.5`
+                  ? verdictFlash.oneShotBonus
+                    ? `${verdictFlash.guesserName} +2 (1-Shot!) • ${verdictFlash.speakerName} +0.5`
+                    : `${verdictFlash.guesserName} +1 • ${verdictFlash.speakerName} +0.5`
                   : `${verdictFlash.guesserName} missed`}
               </span>
             </div>
@@ -1463,8 +1472,8 @@ export function ActiveGameScreen({
                         <Check className="h-6 w-6 stroke-[3]" />
                         <span>GOT IT</span>
                       </span>
-                      <span className="font-mono text-[11px] font-bold opacity-90 sm:text-xs">
-                        B +1 • A +0.5
+                      <span className="font-mono text-[11px] font-bold opacity-95 sm:text-xs">
+                        {isOneShotEligible ? 'B +2 (1-SHOT!) • A +0.5' : 'B +1 • A +0.5'}
                       </span>
                     </button>
                   </div>

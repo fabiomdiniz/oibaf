@@ -256,8 +256,8 @@ export function WrappedScreen({
     }
   }
 
-  const topScore = stats[0]?.player.score ?? 0
-  const winners = stats.filter((s) => s.player.score === topScore)
+  const topScore = stats[0]?.finalScore ?? 0
+  const winners = stats.filter((s) => s.finalScore === topScore)
 
   const deckTransport: WalkmanTransport =
     audioState?.track === 'final' ||
@@ -456,13 +456,25 @@ export function WrappedScreen({
                             <div className="font-hand text-3xl leading-none font-bold text-[#162442] sm:text-4xl">
                               {s.player.name}
                             </div>
-                            <div className="font-mono text-xs font-bold text-[#64748B]">
-                              {s.correctGuesses}/{s.roundsGuessed}
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1 font-mono text-[11px] font-bold text-[#64748B]">
+                              <span>
+                                {s.correctGuesses}/{s.roundsGuessed} right
+                              </span>
+                              {s.fewestReplaysBonus > 0 && (
+                                <span className="rounded bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] text-[#0369A1]">
+                                  +1 LISTENS
+                                </span>
+                              )}
+                              {s.fewestRedosBonus > 0 && (
+                                <span className="rounded bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] text-[#15803D]">
+                                  +1 RE-RECORDS
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
-                        <span className="rounded-md bg-[#1C2B4B] px-3 py-1 font-mono text-sm font-bold text-[#F6F1E3] tabular-nums sm:text-base">
-                          {s.player.score} {s.player.score === 1 ? 'PT' : 'PTS'}
+                        <span className="shrink-0 rounded-md bg-[#1C2B4B] px-3 py-1 font-mono text-sm font-bold text-[#F6F1E3] tabular-nums sm:text-base">
+                          {s.finalScore} {s.finalScore === 1 ? 'PT' : 'PTS'}
                         </span>
                       </li>
                     ))}
@@ -499,6 +511,9 @@ export function WrappedScreen({
                             </div>
                             <div className="font-hand text-3xl leading-none font-bold text-[#162442] sm:text-4xl">
                               {award.playerName}
+                            </div>
+                            <div className="mt-0.5 text-xs font-medium text-[#475569] sm:text-sm">
+                              {award.detail}
                             </div>
                           </div>
                         </div>
@@ -749,12 +764,28 @@ export function WrappedScreen({
                         {s.player.name}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      {s.fewestReplaysBonus > 0 && (
+                        <span
+                          title="Fewest reverse listens bonus (+1)"
+                          className="rounded bg-[#E0F2FE] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0369A1]"
+                        >
+                          +1 LISTENS
+                        </span>
+                      )}
+                      {s.fewestRedosBonus > 0 && (
+                        <span
+                          title="Fewest re-records bonus (+1)"
+                          className="rounded bg-[#DCFCE7] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#15803D]"
+                        >
+                          +1 REDOS
+                        </span>
+                      )}
                       <span className="font-mono text-xs font-bold text-[#64748B] tabular-nums">
                         {s.correctGuesses}/{s.roundsGuessed}
                       </span>
                       <span className="rounded bg-[#1C2B4B] px-2.5 py-0.5 font-mono text-xs font-bold text-[#F6F1E3] tabular-nums sm:text-sm">
-                        {s.player.score} {s.player.score === 1 ? 'PT' : 'PTS'}
+                        {s.finalScore} {s.finalScore === 1 ? 'PT' : 'PTS'}
                       </span>
                     </div>
                   </li>
@@ -845,14 +876,21 @@ export function WrappedScreen({
                           />
                         )}
                       </div>
-                      <span
-                        className={`inline-flex shrink-0 items-center gap-1 rounded px-2.5 py-1 font-mono text-xs font-bold text-white uppercase ${
-                          round.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
-                        }`}
-                      >
-                        {round.correct ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
-                        {round.correct ? 'RIGHT' : 'MISS'}
-                      </span>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-mono text-xs font-bold text-white uppercase ${
+                            round.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
+                          }`}
+                        >
+                          {round.correct ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
+                          {round.correct ? 'RIGHT' : 'MISS'}
+                        </span>
+                        {round.oneShotBonus && (
+                          <span className="rounded bg-[#F59E0B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#11151D] uppercase">
+                            1-SHOT +1
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="rounded-lg bg-[#141923] px-3 py-2.5">

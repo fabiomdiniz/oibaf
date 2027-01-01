@@ -1,15 +1,25 @@
 import type { Player, PlayerWrappedStats, RoundRecord, WrappedAward } from '../types/game'
 
+function roundHalf(n: number): number {
+  return Math.round(n * 10) / 10
+}
+
 export function computePlayerStats(
   players: Player[],
   rounds: RoundRecord[],
 ): PlayerWrappedStats[] {
-  const stats = players.map((player) => {
+  const stats: PlayerWrappedStats[] = players.map((player) => {
     const guessedRounds = rounds.filter((r) => r.guesserId === player.id)
     const correctGuesses = guessedRounds.filter((r) => r.correct).length
+    const oneShotWins = guessedRounds.filter((r) => r.oneShotBonus).length
     const spokenRounds = rounds.filter((r) => r.speakerId === player.id)
     const spokenDecoded = spokenRounds.filter((r) => r.correct).length
     const totalReplaysUsed = guessedRounds.reduce((sum, r) => sum + r.reversedReplays, 0)
+    const totalMimicRedos = guessedRounds.reduce((sum, r) => sum + (r.mimicRedos ?? 0), 0)
+    const avgReplaysPerRound =
+      guessedRounds.length > 0 ? totalReplaysUsed / guessedRounds.length : Infinity
+    const avgRedosPerRound =
+      guessedRounds.length > 0 ? totalMimicRedos / guessedRounds.length : Infinity
     const totalAudioSec =
       spokenRounds.reduce((s, r) => s + r.originalClip.durationSec, 0) +
       guessedRounds.reduce((s, r) => s + r.mimicClip.durationSec, 0)
@@ -17,26 +27,51 @@ export function computePlayerStats(
     return {
       player,
       rank: 1,
+      baseScore: roundHalf(player.score),
+      fewestReplaysBonus: 0,
+      fewestRedosBonus: 0,
+      finalScore: roundHalf(player.score),
       roundsGuessed: guessedRounds.length,
       correctGuesses,
+      oneShotWins,
       guessAccuracy:
         guessedRounds.length > 0 ? Math.round((correctGuesses / guessedRounds.length) * 100) : 0,
       roundsSpoken: spokenRounds.length,
       spokenDecoded,
       totalReplaysUsed,
+      totalMimicRedos,
+      avgReplaysPerRound,
+      avgRedosPerRound,
       totalAudioSec,
     }
   })
 
+  // End-of-game +1 bonus for fewest reverse listens & fewest re-records (among players who guessed)
+  const activeGuessers = stats.filter((s) => s.roundsGuessed > 0)
+  if (activeGuessers.length > 0) {
+    const minAvgReplays = Math.min(...activeGuessers.map((s) => s.avgReplaysPerRound))
+    const minAvgRedos = Math.min(...activeGuessers.map((s) => s.avgRedosPerRound))
+
+    for (const s of activeGuessers) {
+      if (Math.abs(s.avgReplaysPerRound - minAvgReplays) < 1e-6) {
+        s.fewestReplaysBonus = 1
+      }
+      if (Math.abs(s.avgRedosPerRound - minAvgRedos) < 1e-6) {
+        s.fewestRedosBonus = 1
+      }
+      s.finalScore = roundHalf(s.baseScore + s.fewestReplaysBonus + s.fewestRedosBonus)
+    }
+  }
+
   stats.sort((a, b) => {
-    if (b.player.score !== a.player.score) return b.player.score - a.player.score
+    if (b.finalScore !== a.finalScore) return b.finalScore - a.finalScore
     if (b.guessAccuracy !== a.guessAccuracy) return b.guessAccuracy - a.guessAccuracy
     return a.player.name.localeCompare(b.player.name)
   })
 
   let currentRank = 1
   for (let i = 0; i < stats.length; i++) {
-    if (i > 0 && stats[i].player.score < stats[i - 1].player.score) {
+    if (i > 0 && stats[i].finalScore < stats[i - 1].finalScore) {
       currentRank = i + 1
     }
     stats[i].rank = currentRank
@@ -52,74 +87,66 @@ export function computeWrappedAwards(
   if (rounds.length === 0 || stats.length === 0) return []
   const awards: WrappedAward[] = []
 
-  const top = stats[0]
-  const tiedWinners = stats.filter((s) => s.player.score === top.player.score)
-  if (top.player.score > 0) {
+  // 1. End-of-game bonus: Fewest reverse listens (+1 PT)
+  const replayWinners = stats.filter((s) => s.fewestReplaysBonus > 0)
+  if (replayWinners.length > 0) {
+    const avg = replayWinners[0].avgReplaysPerRound
+    const avgText = Number.isInteger(avg) ? `${avg}×` : `${avg.toFixed(1)}×`
     awards.push({
-      id: 'champion',
-      title: tiedWinners.length > 1 ? 'Co-Champions' : 'Reverse Champion',
-      playerName: tiedWinners.map((s) => s.player.name).join(' & '),
-      playerColor: top.player.color,
-      stat: `${top.player.score} ${top.player.score === 1 ? 'pt' : 'pts'}`,
-      detail: `${top.guessAccuracy}% decoding accuracy across the game`,
-      icon: 'crown',
+      id: 'fewest-replays',
+      title: 'Fewest Listens (+1 PT)',
+      playerName: replayWinners.map((s) => s.player.name).join(' & '),
+      playerColor: replayWinners[0].player.color,
+      stat: `${avgText} / rd`,
+      detail: 'Re-listened to the reverse audio the least',
+      icon: 'ear',
     })
   }
 
-  const activeGuessers = stats.filter((s) => s.roundsGuessed > 0)
-  if (activeGuessers.length > 0) {
-    const bestEar = [...activeGuessers].sort((a, b) => {
-      if (b.guessAccuracy !== a.guessAccuracy) return b.guessAccuracy - a.guessAccuracy
-      return b.correctGuesses - a.correctGuesses
-    })[0]
-    if (bestEar.correctGuesses > 0 && bestEar.player.id !== top.player.id) {
-      awards.push({
-        id: 'best-ear',
-        title: 'Backwards Whisperer',
-        playerName: bestEar.player.name,
-        playerColor: bestEar.player.color,
-        stat: `${bestEar.guessAccuracy}%`,
-        detail: `Decoded ${bestEar.correctGuesses} of ${bestEar.roundsGuessed} reverse clips`,
-        icon: 'ear',
-      })
-    }
-  }
-
-  const replayKing = [...stats].sort((a, b) => b.totalReplaysUsed - a.totalReplaysUsed)[0]
-  if (replayKing && replayKing.totalReplaysUsed >= 2) {
+  // 2. End-of-game bonus: Fewest re-recordings (+1 PT)
+  const redoWinners = stats.filter((s) => s.fewestRedosBonus > 0)
+  if (redoWinners.length > 0) {
+    const totalRedos = redoWinners[0].totalMimicRedos
+    const avg = redoWinners[0].avgRedosPerRound
+    const statText =
+      totalRedos === 0
+        ? '0 redos'
+        : `${Number.isInteger(avg) ? avg : avg.toFixed(1)} / rd`
     awards.push({
-      id: 'replay-addict',
-      title: 'Reel Rewind Fanatic',
-      playerName: replayKing.player.name,
-      playerColor: replayKing.player.color,
-      stat: `${replayKing.totalReplaysUsed}×`,
-      detail: 'Replayed the backwards clip like a studio sound engineer',
-      icon: 'repeat',
+      id: 'fewest-redos',
+      title: 'Fewest Re-records (+1 PT)',
+      playerName: redoWinners.map((s) => s.player.name).join(' & '),
+      playerColor: redoWinners[0].player.color,
+      stat: statText,
+      detail: 'Re-recorded Side B the least',
+      icon: 'sparkles',
     })
   }
 
+  // 3. Hardest to Guess (plain English — replaced "stumped")
   const speakers = stats.filter((s) => s.roundsSpoken > 0)
   if (speakers.length > 0) {
-    const chaosSpeaker = [...speakers].sort((a, b) => {
+    const hardestSpeaker = [...speakers].sort((a, b) => {
       const aMiss = a.roundsSpoken - a.spokenDecoded
       const bMiss = b.roundsSpoken - b.spokenDecoded
       if (bMiss !== aMiss) return bMiss - aMiss
       return b.roundsSpoken - a.roundsSpoken
     })[0]
-    const missedCount = chaosSpeaker.roundsSpoken - chaosSpeaker.spokenDecoded
+    const missedCount = hardestSpeaker.roundsSpoken - hardestSpeaker.spokenDecoded
     if (missedCount > 0) {
       awards.push({
-        id: 'chaos-broadcaster',
-        title: 'Agent of Chaos',
-        playerName: chaosSpeaker.player.name,
-        playerColor: chaosSpeaker.player.color,
-        stat: `${missedCount} stumped`,
-        detail: 'Delivered recordings nobody could mimic back',
+        id: 'hardest-speaker',
+        title: 'Hardest to Guess',
+        playerName: hardestSpeaker.player.name,
+        playerColor: hardestSpeaker.player.color,
+        stat: `${missedCount} missed`,
+        detail: 'Most rounds where the other player missed',
         icon: 'flame',
       })
     }
   }
 
+  // 4. Longest Recording
   const longestRound = [...rounds].sort(
     (a, b) => b.originalClip.durationSec - a.originalClip.durationSec,
   )[0]
@@ -128,13 +155,13 @@ export function computeWrappedAwards(
     if (speaker) {
       awards.push({
         id: 'longest-take',
-        title: 'Epic Monologue',
+        title: 'Longest Recording',
         playerName: speaker.name,
         playerColor: speaker.color,
         stat: `${longestRound.originalClip.durationSec.toFixed(1)}s`,
         detail: longestRound.secretWord
           ? `Longest clip: "${longestRound.secretWord}"`
-          : `Longest take of the night (Round ${longestRound.roundNumber})`,
+          : `Longest clip of the game (Round ${longestRound.roundNumber})`,
         icon: 'mic',
       })
     }
@@ -150,20 +177,24 @@ export function buildShareableRecapText(
   const totalCorrect = rounds.filter((r) => r.correct).length
   const pct = rounds.length > 0 ? Math.round((totalCorrect / rounds.length) * 100) : 0
   const lines = [
-    `OIBAF WRAPPED (${rounds.length} ${rounds.length === 1 ? 'round' : 'rounds'} • ${pct}% guessed)`,
+    `OIBAF WRAPPED (${rounds.length} ${rounds.length === 1 ? 'round' : 'rounds'} • ${pct}% right)`,
     '',
     'SCOREBOARD:',
-    ...stats.map(
-      (s) =>
-        `#${s.rank} ${s.player.name} — ${s.player.score} ${s.player.score === 1 ? 'pt' : 'pts'} (${s.correctGuesses}/${s.roundsGuessed} guessed)`,
-    ),
+    ...stats.map((s) => {
+      const bonuses: string[] = []
+      if (s.fewestReplaysBonus > 0) bonuses.push('+1 fewest listens')
+      if (s.fewestRedosBonus > 0) bonuses.push('+1 fewest re-records')
+      const bonusNote = bonuses.length > 0 ? ` [${bonuses.join(', ')}]` : ''
+      return `#${s.rank} ${s.player.name} — ${s.finalScore} ${s.finalScore === 1 ? 'pt' : 'pts'} (${s.correctGuesses}/${s.roundsGuessed} right)${bonusNote}`
+    }),
     '',
     'ROUNDS:',
     ...rounds.map((r) => {
       const sp = stats.find((s) => s.player.id === r.speakerId)?.player.name ?? 'Speaker'
       const gu = stats.find((s) => s.player.id === r.guesserId)?.player.name ?? 'Guesser'
       const word = r.secretWord ? `"${r.secretWord}"` : `Round ${r.roundNumber}`
-      return `R${r.roundNumber}: ${sp} -> ${gu} | ${word} | ${r.correct ? 'GOT IT' : 'MISSED'}`
+      const tag = r.correct ? (r.oneShotBonus ? 'GOT IT (1-SHOT +2)' : 'GOT IT') : 'MISSED'
+      return `R${r.roundNumber}: ${sp} -> ${gu} | ${word} | ${tag}`
     }),
   ]
   return lines.join('\n')

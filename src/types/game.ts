@@ -25,8 +25,12 @@ export interface RoundRecord {
   mimicClip: AudioClip
   /** How many times the guesser replayed the speaker's reversed clip */
   reversedReplays: number
+  /** How many times the guesser re-recorded Side B before finalizing */
+  mimicRedos: number
   /** How many times the final doubly-reversed clip was played */
   finalReplays: number
+  /** True if guessed right on 1 listen and 1 recording (+1 bonus pt) */
+  oneShotBonus: boolean
   correct: boolean
   completedAt: number
 }
@@ -41,12 +45,24 @@ export type GamePhase =
 export interface PlayerWrappedStats {
   player: Player
   rank: number
+  /** Round points before end-of-game awards */
+  baseScore: number
+  /** +1 if tied for fewest reverse listens per guessed round */
+  fewestReplaysBonus: number
+  /** +1 if tied for fewest Side B re-records per guessed round */
+  fewestRedosBonus: number
+  /** Final Wrapped total (baseScore + end-of-game bonuses) */
+  finalScore: number
   roundsGuessed: number
   correctGuesses: number
+  oneShotWins: number
   guessAccuracy: number
   roundsSpoken: number
   spokenDecoded: number
   totalReplaysUsed: number
+  totalMimicRedos: number
+  avgReplaysPerRound: number
+  avgRedosPerRound: number
   totalAudioSec: number
 }
 
