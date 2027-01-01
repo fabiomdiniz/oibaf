@@ -1,5 +1,6 @@
 import { getAudioContext, reverseAudioBuffer } from './audioEngine'
 import type { CategoryId } from './categories'
+import type { TurnPair } from './turnOrder'
 import type { AudioClip, GamePhase, Player, RoundRecord } from '../types/game'
 
 const DB_NAME = 'oibaf-current-game-v1'
@@ -42,6 +43,7 @@ export interface PersistedGameState {
   phase: GamePhase
   rounds: RoundRecord[]
   turnIndex: number
+  turnQueue: TurnPair[]
   category: CategoryId
   customTheme: string
   overridePair: { speakerId: string; guesserId: string } | null
@@ -60,6 +62,7 @@ interface SerializedGameState {
   phase: GamePhase
   rounds: SerializedRound[]
   turnIndex: number
+  turnQueue?: TurnPair[]
   category: CategoryId
   customTheme: string
   overridePair: { speakerId: string; guesserId: string } | null
@@ -177,6 +180,7 @@ export async function saveCurrentGame(
         completedAt: r.completedAt,
       })),
       turnIndex: state.turnIndex,
+      turnQueue: state.turnQueue,
       category: state.category,
       customTheme: state.customTheme,
       overridePair: state.overridePair,
@@ -264,6 +268,7 @@ export async function loadCurrentGame(): Promise<PersistedGameState | null> {
       phase: finalPhase,
       rounds: restoredRounds,
       turnIndex: typeof raw.turnIndex === 'number' ? raw.turnIndex : 0,
+      turnQueue: Array.isArray(raw.turnQueue) ? raw.turnQueue : [],
       category: raw.category ?? 'br-celebrity',
       customTheme: typeof raw.customTheme === 'string' ? raw.customTheme : '',
       overridePair: raw.overridePair ?? null,

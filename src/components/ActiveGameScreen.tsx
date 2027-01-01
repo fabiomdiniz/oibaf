@@ -180,6 +180,9 @@ export function ActiveGameScreen({
   const guesser = players.find((p) => p.id === guesserId) ?? players[1]
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score)
   const isOneShotEligible = reversedReplays <= 1 && mimicRedos === 0
+  const cycleSize = Math.max(1, players.length)
+  const fullRoundNumber = Math.floor(rounds.length / cycleSize) + 1
+  const turnInFullRound = (rounds.length % cycleSize) + 1
 
   useEffect(() => {
     mountedRef.current = true
@@ -225,12 +228,13 @@ export function ActiveGameScreen({
     }
   }, [originalClip])
 
-  // Auto-dismiss celebratory verdict banner after 2.4s (still gives quick window for 1-tap UNDO)
+  // Auto-dismiss celebratory verdict banner (longer when a full round just completed!)
   useEffect(() => {
     if (!verdictFlash) return
+    const ms = verdictFlash.completedFullRound ? 4500 : 2600
     const timer = window.setTimeout(() => {
       onDismissVerdictFlash()
-    }, 2600)
+    }, ms)
     return () => window.clearTimeout(timer)
   }, [verdictFlash, onDismissVerdictFlash])
 
@@ -654,8 +658,11 @@ export function ActiveGameScreen({
               <span className="sm:hidden">BACK</span>
               <span className="hidden sm:inline">{backLabel}</span>
             </button>
-            <span className="whitespace-nowrap rounded-lg border border-white/15 bg-[#0F172A]/85 px-2 py-1 font-mono text-xs font-bold text-[#F5EFE0] tabular-nums sm:px-2.5 sm:text-sm">
-              R{roundNumber}
+            <span
+              title={`Full Round ${fullRoundNumber}, Turn ${turnInFullRound} of ${cycleSize}`}
+              className="whitespace-nowrap rounded-lg border border-white/15 bg-[#0F172A]/85 px-1.5 py-1 font-mono text-[11px] font-bold text-[#F5EFE0] tabular-nums sm:px-2.5 sm:text-sm"
+            >
+              R{fullRoundNumber}·{turnInFullRound}/{cycleSize}
             </span>
           </div>
 
@@ -727,48 +734,74 @@ export function ActiveGameScreen({
           </div>
         </div>
 
-        {/* Celebratory Non-Blocking Verdict Toast (auto-advances straight to next round, with 1-tap UNDO) */}
+        {/* Celebratory Non-Blocking Verdict + Full Round Complete Banner */}
         {verdictFlash && (
           <div
             role="status"
             aria-live="polite"
-            className={`animate-deck-in absolute inset-x-2.5 top-[48px] z-25 flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 shadow-2xl sm:inset-x-4 sm:top-[58px] lg:left-auto lg:right-5 lg:w-[440px] ${
-              verdictFlash.correct
-                ? 'border-[#22C55E] bg-[#0B2B1A]/95 text-white'
-                : 'border-[#EF4444] bg-[#3B0C0C]/95 text-white'
+            className={`animate-deck-in absolute inset-x-2.5 top-[50px] z-25 space-y-2 rounded-xl border px-3.5 py-2.5 shadow-2xl sm:inset-x-4 sm:top-[60px] lg:left-auto lg:right-5 lg:w-[460px] ${
+              verdictFlash.completedFullRound
+                ? 'border-[#F59E0B] bg-[#1E1B0E]/95 text-white'
+                : verdictFlash.correct
+                  ? 'border-[#22C55E] bg-[#0B2B1A]/95 text-white'
+                  : 'border-[#EF4444] bg-[#3B0C0C]/95 text-white'
             }`}
           >
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                className={`shrink-0 rounded px-2 py-0.5 font-mono text-xs font-bold ${
-                  verdictFlash.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
-                }`}
+            {verdictFlash.completedFullRound && (
+              <div className="flex items-center justify-between gap-2 border-b border-[#F59E0B]/35 pb-1.5">
+                <span className="flex items-center gap-1.5 font-display text-sm font-bold tracking-wider text-[#FCD34D] uppercase sm:text-base">
+                  <Trophy className="h-4 w-4 text-[#F59E0B]" />
+                  FULL ROUND {verdictFlash.completedFullRound} DONE!
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playMechClick('eject')
+                    stopAllPlayback()
+                    onDismissVerdictFlash()
+                    onEndGame()
+                  }}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-[#F25C22] px-2.5 py-1 font-mono text-xs font-bold text-white hover:bg-[#FF6E35]"
+                >
+                  <Disc3 className="h-3.5 w-3.5" />
+                  END GAME
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className={`shrink-0 rounded px-2 py-0.5 font-mono text-xs font-bold ${
+                    verdictFlash.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
+                  }`}
+                >
+                  {verdictFlash.correct
+                    ? verdictFlash.oneShotBonus
+                      ? '+2 / +0.5'
+                      : '+1 / +0.5'
+                    : '0 PTS'}
+                </span>
+                <span className="truncate font-display text-sm font-bold sm:text-base">
+                  {verdictFlash.correct
+                    ? verdictFlash.oneShotBonus
+                      ? `${verdictFlash.guesserName} +2 (1-Shot!) • ${verdictFlash.speakerName} +0.5`
+                      : `${verdictFlash.guesserName} +1 • ${verdictFlash.speakerName} +0.5`
+                    : `${verdictFlash.guesserName} missed`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playMechClick('stop')
+                  onUndoLastRound()
+                }}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-white/15 px-2.5 py-1 font-mono text-xs font-bold text-white hover:bg-white/25"
               >
-                {verdictFlash.correct
-                  ? verdictFlash.oneShotBonus
-                    ? '+2 / +0.5'
-                    : '+1 / +0.5'
-                  : '0 PTS'}
-              </span>
-              <span className="truncate font-display text-sm font-bold sm:text-base">
-                {verdictFlash.correct
-                  ? verdictFlash.oneShotBonus
-                    ? `${verdictFlash.guesserName} +2 (1-Shot!) • ${verdictFlash.speakerName} +0.5`
-                    : `${verdictFlash.guesserName} +1 • ${verdictFlash.speakerName} +0.5`
-                  : `${verdictFlash.guesserName} missed`}
-              </span>
+                <Undo2 className="h-3.5 w-3.5" />
+                UNDO
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                playMechClick('stop')
-                onUndoLastRound()
-              }}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-white/15 px-2.5 py-1 font-mono text-xs font-bold text-white hover:bg-white/25"
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-              UNDO
-            </button>
           </div>
         )}
 
@@ -824,7 +857,7 @@ export function ActiveGameScreen({
           >
             <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B] pb-1">
               <span className="font-display text-sm font-bold text-[#1C2B4B] uppercase">
-                STANDINGS • R{roundNumber}
+                STANDINGS • ROUND {fullRoundNumber} ({turnInFullRound}/{cycleSize})
               </span>
               <button
                 type="button"
@@ -1489,7 +1522,9 @@ export function ActiveGameScreen({
               >
                 <div className="mb-2 flex items-center justify-between border-b-2 border-[#1C2B4B]/30 pb-1 font-mono text-sm font-bold text-[#1C2B4B]">
                   <span>STANDINGS</span>
-                  <span>R{roundNumber}</span>
+                  <span>
+                    ROUND {fullRoundNumber} • {turnInFullRound}/{cycleSize}
+                  </span>
                 </div>
                 <ul className="space-y-1.5">
                   {sortedPlayers.map((p, idx) => (

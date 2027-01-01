@@ -5,20 +5,16 @@ import { WrappedScreen } from './components/WrappedScreen'
 import { prefetchCategory, type CategoryId } from './lib/categories'
 import { getDevPreviewState } from './lib/devPreview'
 import { clearCurrentGame, loadCurrentGame, saveCurrentGame } from './lib/sessionStore'
+import { generateRandomRoundPairs, type TurnPair } from './lib/turnOrder'
 import { PLAYER_COLORS } from './lib/wordBank'
 import type { AudioClip, GamePhase, Player, RoundRecord } from './types/game'
 
-function getPairForTurn(players: Player[], turnIndex: number): {
-  speakerId: string
-  guesserId: string
-} {
+function getFallbackPair(players: Player[], turnIndex: number): TurnPair {
   if (players.length < 2) {
     return { speakerId: players[0]?.id ?? '', guesserId: players[0]?.id ?? '' }
   }
   const speakerIdx = turnIndex % players.length
-  const cycle = Math.floor(turnIndex / players.length)
-  const step = (cycle % (players.length - 1)) + 1
-  const guesserIdx = (speakerIdx + step) % players.length
+  const guesserIdx = (speakerIdx + 1) % players.length
   return {
     speakerId: players[speakerIdx].id,
     guesserId: players[guesserIdx].id,
@@ -30,6 +26,7 @@ export interface VerdictFlash {
   speakerName: string
   correct: boolean
   oneShotBonus: boolean
+  completedFullRound: number | null
   nonce: number
 }
 
@@ -39,6 +36,11 @@ export function App() {
   const [phase, setPhase] = useState<GamePhase>(initialPreview?.phase ?? 'lobby')
   const [rounds, setRounds] = useState<RoundRecord[]>(initialPreview?.rounds ?? [])
   const [turnIndex, setTurnIndex] = useState(0)
+  const [turnQueue, setTurnQueue] = useState<TurnPair[]>(() =>
+    initialPreview?.players && initialPreview.players.length >= 2
+      ? generateRandomRoundPairs(initialPreview.players)
+      : [],
+  )
   const [category, setCategory] = useState<CategoryId>('br-celebrity')
   const [customTheme, setCustomTheme] = useState('')
 
@@ -73,6 +75,13 @@ export function App() {
           setPhase(saved.phase)
           setRounds(saved.rounds)
           setTurnIndex(saved.turnIndex)
+          setTurnQueue(
+            saved.turnQueue.length > saved.turnIndex
+              ? saved.turnQueue
+              : saved.players.length >= 2
+                ? generateRandomRoundPairs(saved.players)
+                : [],
+          )
           setCategory(saved.category)
           setCustomTheme(saved.customTheme)
           setOverridePair(saved.overridePair)
@@ -99,6 +108,7 @@ export function App() {
     phase,
     rounds,
     turnIndex,
+    turnQueue,
     category,
     customTheme,
     overridePair,
@@ -114,6 +124,7 @@ export function App() {
     phase,
     rounds,
     turnIndex,
+    turnQueue,
     category,
     customTheme,
     overridePair,
@@ -148,6 +159,7 @@ export function App() {
     phase,
     rounds,
     turnIndex,
+    turnQueue,
     category,
     customTheme,
     overridePair,
@@ -186,8 +198,16 @@ export function App() {
 
   const currentPair = useMemo(() => {
     if (overridePair) return overridePair
-    return getPairForTurn(players, turnIndex)
-  }, [overridePair, players, turnIndex])
+    const scheduled = turnQueue[turnIndex]
+    if (
+      scheduled &&
+      players.some((p) => p.id === scheduled.speakerId) &&
+      players.some((p) => p.id === scheduled.guesserId)
+    ) {
+      return scheduled
+    }
+    return getFallbackPair(players, turnIndex)
+  }, [overridePair, turnQueue, players, turnIndex])
 
   const handleSelectCategory = (next: CategoryId) => {
     setCategory(next)
@@ -224,6 +244,7 @@ export function App() {
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
     setTurnIndex(0)
+    setTurnQueue(generateRandomRoundPairs(players))
     setVerdictFlash(null)
     resetCurrentRoundDraft()
     setPhase('record-original')
@@ -280,15 +301,29 @@ export function App() {
       )
     }
 
-    // Celebrate & auto-advance straight into the next round (zero Round Summary gate!)
+    const nextCompletedCount = rounds.length + 1
+    const cycleSize = Math.max(1, players.length)
+    const completedFullRound =
+      nextCompletedCount % cycleSize === 0 ? nextCompletedCount / cycleSize : null
+
+    const nextTurnIdx = turnIndex + 1
+    if (nextTurnIdx >= turnQueue.length) {
+      setTurnQueue((prev) => [
+        ...prev,
+        ...generateRandomRoundPairs(players, currentPair),
+      ])
+    }
+
+    // Celebrate & auto-advance straight into the next round (marking when a full round completes!)
     setVerdictFlash({
       guesserName: guesser?.name ?? 'Player',
       speakerName: speaker?.name ?? 'Player',
       correct,
       oneShotBonus,
+      completedFullRound,
       nonce: Date.now(),
     })
-    setTurnIndex((i) => i + 1)
+    setTurnIndex(nextTurnIdx)
     resetCurrentRoundDraft()
     setPhase('record-original')
     setAutoFillNonce((n) => n + 1)
@@ -363,6 +398,7 @@ export function App() {
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
     setTurnIndex(0)
+    setTurnQueue(generateRandomRoundPairs(players))
     setVerdictFlash(null)
     resetCurrentRoundDraft()
     setPhase('record-original')
@@ -373,6 +409,7 @@ export function App() {
     setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })))
     setRounds([])
     setTurnIndex(0)
+    setTurnQueue([])
     setVerdictFlash(null)
     resetCurrentRoundDraft()
     setPhase('lobby')
