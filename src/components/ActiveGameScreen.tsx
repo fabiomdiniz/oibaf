@@ -735,17 +735,17 @@ export function ActiveGameScreen({
                 : 'border-[#EF4444] bg-[#3B0C0C]/95 text-white'
             }`}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <span
-                className={`rounded px-2 py-0.5 font-mono text-xs font-bold ${
+                className={`shrink-0 rounded px-2 py-0.5 font-mono text-xs font-bold ${
                   verdictFlash.correct ? 'bg-[#22A055]' : 'bg-[#E03131]'
                 }`}
               >
-                {verdictFlash.correct ? '+1 PT' : '0 PTS'}
+                {verdictFlash.correct ? '+1 / +0.5' : '0 PTS'}
               </span>
-              <span className="font-display text-sm font-bold sm:text-base">
+              <span className="truncate font-display text-sm font-bold sm:text-base">
                 {verdictFlash.correct
-                  ? `${verdictFlash.guesserName} got it!`
+                  ? `${verdictFlash.guesserName} +1 • ${verdictFlash.speakerName} +0.5`
                   : `${verdictFlash.guesserName} missed`}
               </span>
             </div>
@@ -1438,10 +1438,15 @@ export function ActiveGameScreen({
                         triggerWalkman('miss')
                         onMarkVerdict(false)
                       }}
-                      className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#E03131] py-4 font-display text-xl font-bold text-white uppercase sm:text-2xl"
+                      className="piano-key flex cursor-pointer flex-col items-center justify-center gap-0.5 bg-[#E03131] px-2 py-3 text-white uppercase"
                     >
-                      <X className="h-6 w-6 stroke-[3]" />
-                      <span>MISSED (0)</span>
+                      <span className="flex items-center gap-1.5 font-display text-xl font-bold sm:text-2xl">
+                        <X className="h-6 w-6 stroke-[3]" />
+                        <span>MISSED</span>
+                      </span>
+                      <span className="font-mono text-[11px] font-bold opacity-85 sm:text-xs">
+                        0 PTS
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -1452,10 +1457,15 @@ export function ActiveGameScreen({
                         triggerWalkman('win')
                         onMarkVerdict(true)
                       }}
-                      className="piano-key flex cursor-pointer items-center justify-center gap-2 bg-[#22A055] py-4 font-display text-xl font-bold text-white uppercase sm:text-2xl"
+                      className="piano-key flex cursor-pointer flex-col items-center justify-center gap-0.5 bg-[#22A055] px-2 py-3 text-white uppercase"
                     >
-                      <Check className="h-6 w-6 stroke-[3]" />
-                      <span>GOT IT (+1)</span>
+                      <span className="flex items-center gap-1.5 font-display text-xl font-bold sm:text-2xl">
+                        <Check className="h-6 w-6 stroke-[3]" />
+                        <span>GOT IT</span>
+                      </span>
+                      <span className="font-mono text-[11px] font-bold opacity-90 sm:text-xs">
+                        B +1 • A +0.5
+                      </span>
                     </button>
                   </div>
                 </>

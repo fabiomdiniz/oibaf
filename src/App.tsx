@@ -27,6 +27,7 @@ function getPairForTurn(players: Player[], turnIndex: number): {
 
 export interface VerdictFlash {
   guesserName: string
+  speakerName: string
   correct: boolean
   nonce: number
 }
@@ -235,6 +236,7 @@ export function App() {
 
   const handleMarkVerdict = (correct: boolean) => {
     if (!originalClip || !mimicClip) return
+    const speaker = players.find((p) => p.id === currentPair.speakerId)
     const guesser = players.find((p) => p.id === currentPair.guesserId)
     const record: RoundRecord = {
       id: crypto.randomUUID ? crypto.randomUUID() : `r-${Date.now()}`,
@@ -253,13 +255,22 @@ export function App() {
     setRounds((prev) => [...prev, record])
     if (correct) {
       setPlayers((prev) =>
-        prev.map((p) => (p.id === currentPair.guesserId ? { ...p, score: p.score + 1 } : p)),
+        prev.map((p) => {
+          if (p.id === currentPair.guesserId) {
+            return { ...p, score: Math.round((p.score + 1) * 10) / 10 }
+          }
+          if (p.id === currentPair.speakerId) {
+            return { ...p, score: Math.round((p.score + 0.5) * 10) / 10 }
+          }
+          return p
+        }),
       )
     }
 
     // Celebrate & auto-advance straight into the next round (zero Round Summary gate!)
     setVerdictFlash({
       guesserName: guesser?.name ?? 'Player',
+      speakerName: speaker?.name ?? 'Player',
       correct,
       nonce: Date.now(),
     })
@@ -275,9 +286,15 @@ export function App() {
     setRounds((prev) => prev.slice(0, -1))
     if (last.correct) {
       setPlayers((prev) =>
-        prev.map((p) =>
-          p.id === last.guesserId ? { ...p, score: Math.max(0, p.score - 1) } : p,
-        ),
+        prev.map((p) => {
+          if (p.id === last.guesserId) {
+            return { ...p, score: Math.max(0, Math.round((p.score - 1) * 10) / 10) }
+          }
+          if (p.id === last.speakerId) {
+            return { ...p, score: Math.max(0, Math.round((p.score - 0.5) * 10) / 10) }
+          }
+          return p
+        }),
       )
     }
     setTurnIndex((i) => Math.max(0, i - 1))
