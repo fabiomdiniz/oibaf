@@ -8,9 +8,9 @@ let deviceChangeBound = false
 // Cache WAV Blob URLs per AudioBuffer so repeated replays are instant (0ms)
 const wavUrlCache = new WeakMap<AudioBuffer, string>()
 
-// Bluetooth A2DP speakers often sleep during silence and clip the first ~60ms of short clips
-const BT_LEAD_IN_SEC = 0.06
-const BT_TAIL_PAD_SEC = 0.08
+// Bluetooth A2DP speakers often sleep during silence and clip the first ~140ms of short clips
+const BT_LEAD_IN_SEC = 0.14
+const BT_TAIL_PAD_SEC = 0.1
 
 interface AudioSessionLike {
   type: 'auto' | 'playback' | 'transient' | 'transient-solo' | 'ambient' | 'play-and-record'

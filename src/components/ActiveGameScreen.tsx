@@ -147,6 +147,16 @@ export function ActiveGameScreen({
   const [sfxMuted, setSfxMutedState] = useState(() => isMechSfxMuted())
   const [loadingIdea, setLoadingIdea] = useState(false)
   const [ideaSource, setIdeaSource] = useState<'ai' | 'local' | null>(null)
+  const [pendingAutoPlay, setPendingAutoPlay] = useState(false)
+  const autoPlayTimerRef = useRef<number | null>(null)
+
+  const cancelPendingAutoPlay = () => {
+    if (autoPlayTimerRef.current !== null) {
+      window.clearTimeout(autoPlayTimerRef.current)
+      autoPlayTimerRef.current = null
+    }
+    setPendingAutoPlay(false)
+  }
 
   // Live 3D Walkman choreography event trigger
   const [actionEvent, setActionEvent] = useState<WalkmanActionEvent>(null)
@@ -188,6 +198,7 @@ export function ActiveGameScreen({
     mountedRef.current = true
     return () => {
       mountedRef.current = false
+      cancelPendingAutoPlay()
       recSessionRef.current?.cancel()
       stopAllPlayback()
     }
@@ -203,6 +214,7 @@ export function ActiveGameScreen({
     stopOnPointerUpRef.current = false
     // Guard against ghost clicks right after phase transitions (e.g. releasing REC B over MISSED / GOT IT)
     phaseGuardUntilRef.current = performance.now() + 550
+    cancelPendingAutoPlay()
     stopAllPlayback()
     setIsRecording(false)
     setIsProcessing(false)
@@ -268,14 +280,20 @@ export function ActiveGameScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoFillNonce, phase])
 
-  // Auto-play Final Reversed clip immediately when Side B finishes recording
+  // Auto-play Final Reversed clip after a 1.2s rewind pause so Bluetooth finishes switching
+  // back from HFP mic profile to A2DP stereo speaker before the first syllable plays
   useEffect(() => {
     if (autoPlayFinalNonce === 0 || autoPlayFinalNonce === lastAutoPlayNonceRef.current) return
     if (phase !== 'guess-verdict' || !mimicClip) return
     lastAutoPlayNonceRef.current = autoPlayFinalNonce
 
-    const timer = window.setTimeout(() => {
+    cancelPendingAutoPlay()
+    setPendingAutoPlay(true)
+
+    autoPlayTimerRef.current = window.setTimeout(() => {
+      autoPlayTimerRef.current = null
       if (!mountedRef.current) return
+      setPendingAutoPlay(false)
       setPlayingSlot('final-reversed')
       setProgress(0)
       onIncrementFinalReplay()
@@ -294,9 +312,11 @@ export function ActiveGameScreen({
           }
         },
       })
-    }, 120)
+    }, 1200)
 
-    return () => window.clearTimeout(timer)
+    return () => {
+      cancelPendingAutoPlay()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlayFinalNonce, phase, mimicClip])
 
@@ -484,6 +504,7 @@ export function ActiveGameScreen({
     buffer: AudioBuffer,
     opts?: { rate?: number; onStart?: () => void },
   ) => {
+    cancelPendingAutoPlay()
     unlockAudioForBluetooth()
     if (playingSlot === slot) {
       playMechClick('stop')
@@ -517,6 +538,7 @@ export function ActiveGameScreen({
   }
 
   const toggleBeforeAfter = (first: AudioBuffer, second: AudioBuffer) => {
+    cancelPendingAutoPlay()
     unlockAudioForBluetooth()
     if (playingSlot === 'before-after') {
       playMechClick('stop')
@@ -580,7 +602,8 @@ export function ActiveGameScreen({
 
   const cassetteTransport: WalkmanTransport = isRecording
     ? 'recording'
-    : playingSlot === 'original-reversed' ||
+    : pendingAutoPlay ||
+        playingSlot === 'original-reversed' ||
         playingSlot === 'final-reversed' ||
         (playingSlot === 'before-after' && beforeAfterStage === 'second')
       ? 'playing-reverse'
@@ -1385,7 +1408,7 @@ export function ActiveGameScreen({
 
                   <button
                     type="button"
-                    data-latched={playingSlot === 'final-reversed'}
+                    data-latched={playingSlot === 'final-reversed' || pendingAutoPlay}
                     onClick={() =>
                       togglePlay('final-reversed', mimicClip.reversedBuffer, {
                         onStart: onIncrementFinalReplay,
@@ -1397,6 +1420,11 @@ export function ActiveGameScreen({
                       <>
                         <Square className="h-7 w-7 fill-current" />
                         <span>STOP</span>
+                      </>
+                    ) : pendingAutoPlay ? (
+                      <>
+                        <Loader2 className="h-7 w-7 animate-spin" />
+                        <span>REWINDING...</span>
                       </>
                     ) : (
                       <>
